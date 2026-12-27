@@ -61,6 +61,8 @@ class GameWorldView
     bool show_names;
     /// Show productivities
     bool show_productivity;
+    /// Show the amount of fish
+    bool showFishStock_ = false;
 
     /// Optional radius preview (center position, radius) drawn as outline on the map
     std::optional<RadiusPreview> radiusPreview_;
@@ -106,6 +108,8 @@ public:
     void toggleShowBQ();
     /// Show or hide building names
     void toggleShowNames();
+    /// Show or hide the amount of fish at visible nodes
+    void toggleShowFishStock();
     /// Show or hide productivity
     void toggleShowProductivity();
     /// Toggle names and productivity completely on or off
@@ -164,6 +168,8 @@ private:
     void calcFxLx();
     void drawBoundaryStone(const MapPoint& pt, DrawPoint pos, Visibility vis);
     void drawResource(const MapPoint& pt, DrawPoint curPos, Cheats::ResourceRevealMode resRevealMode);
+    /// Draw one fish for each fish at the node or a darkened one if there are none left
+    void drawFishStock(const MapPoint& pt, DrawPoint curPos);
     void drawObject(const MapPoint& pt, const DrawPoint& curPos) const;
     void drawConstructionAid(const MapPoint& pt, const DrawPoint& curPos);
     void drawFigures(const MapPoint& pt, const DrawPoint& curPos,

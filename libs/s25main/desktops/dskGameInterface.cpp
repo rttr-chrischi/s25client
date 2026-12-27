@@ -75,6 +75,7 @@
 #include "postSystem/PostBox.h"
 #include "postSystem/PostMsg.h"
 #include "random/Random.h"
+#include "world/FishStock.h"
 #include "world/GameWorldBase.h"
 #include "world/GameWorldViewer.h"
 #include "nodeObjs/noFlag.h"
@@ -923,6 +924,10 @@ bool dskGameInterface::msgKeyDown(const KeyEvent& ke)
         case 'n': // Show message window
             WINDOWMANAGER.toggleWindow(std::make_unique<iwPostWindow>(gwv, getPostBox()));
             updatePostIcon(getPostBox().getNumMsgs(), false);
+            return true;
+        case 'o': // Show/hide fish stock
+            if(isFishReproductionEnabled(worldViewer.getWorld().getGGS()))
+                gwv.toggleShowFishStock();
             return true;
         case 'p': // Pause
             GAMECLIENT.togglePause();

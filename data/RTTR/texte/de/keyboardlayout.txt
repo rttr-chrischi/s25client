@@ -17,6 +17,7 @@ I:.................... Inventar
 SPACE:................ Haus-Bau-Hilfe an-/ausschalten
 C:.................... Bezeichnungen der Häuser zeigen
 S:.................... Status der Häuser zeigen
+O:.................... Fischbestand zeigen (mit Fischvermehrung)
 
 Z:.................... Zoomt das aktuelle Fenster
 V:.................... Spielgeschwindigkeit verstellen

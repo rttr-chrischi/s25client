@@ -12,6 +12,7 @@
 #include "ai/AIPlayer.h"
 #include "lua/LuaInterfaceGame.h"
 #include "network/GameClient.h"
+#include "world/FishStock.h"
 #include "gameData/GameConsts.h"
 #include <optional>
 
@@ -85,6 +86,8 @@ void Game::runGF()
             player.testPacts();
         }
     }
+
+    reproduceFish(world_);
 
     if(world_.hasLua())
         world_.getLua().eventGameFrame(em_->getCurrentGF());

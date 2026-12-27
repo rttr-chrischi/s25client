@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "iwBuilding.h"
+#include "EventManager.h"
 #include "GamePlayer.h"
 #include "Loader.h"
 #include "WindowManager.h"
@@ -18,6 +19,7 @@
 #include "ogl/FontStyle.h"
 #include "ogl/glArchivItem_Bitmap.h"
 #include "ogl/glFont.h"
+#include "world/FishStock.h"
 #include "world/GameWorldBase.h"
 #include "world/GameWorldView.h"
 #include "gameData/BuildingConsts.h"
@@ -28,6 +30,14 @@
 /// IDs in der IO_DAT von Boot und Schiffs-Bild für den Umschaltebutton beim Schiffsbauer
 const unsigned IODAT_BOAT_ID = 219;
 const unsigned IODAT_SHIP_ID = 218;
+
+namespace {
+enum
+{
+    ID_txtFishStock = 14,
+    ID_fishStock
+};
+}
 
 iwBuilding::iwBuilding(GameWorldView& gwv, GameCommandFactory& gcFactory, nobUsual* const building, Extent extent)
     : IngameWindow(CGI_BUILDING + MapBase::createGUIID(building->getPos()), IngameWindow::posAtMouse, extent,
@@ -94,12 +104,34 @@ iwBuilding::iwBuilding(GameWorldView& gwv, GameCommandFactory& gcFactory, nobUsu
     // "Go to next" (building of same type)
     addImageButton(12, DrawPoint(179, extent.y - 79), Extent(30, 32), TextureColor::Grey,
                    LOADER.getImageN("io_new", 11), _("Go to next building of same type"));
+
+    if(building->getBuildingType() == BuildingType::Fishery && isFishReproductionEnabled(gwv.getWorld().getGGS()))
+    {
+        addText(ID_txtFishStock, DrawPoint(113, 66), _("Fish stock in range"), COLOR_YELLOW, FontStyle::CENTER,
+                SmallFont);
+        addPercent(ID_fishStock, DrawPoint(59, 78), Extent(106, 16), TextureColor::Grey, 0xFFFFFF00, SmallFont,
+                   &fishStock_);
+        updateFishStock();
+    }
+}
+
+void iwBuilding::updateFishStock()
+{
+    // The stock changes slowly, so don't calculate it for each drawn frame
+    constexpr unsigned updateInterval = 50;
+    const unsigned curGF = gwv.getWorld().getEvMgr().getCurrentGF();
+    if(lastFishStockUpdate_ && curGF - *lastFishStockUpdate_ < updateInterval)
+        return;
+    lastFishStockUpdate_ = curGF;
+    fishStock_ = static_cast<unsigned short>(getFishStockInPercent(gwv.getWorld(), building->getPos()).value_or(0));
 }
 
 void iwBuilding::msgPaintBefore()
 {
     IngameWindow::msgPaintBefore();
     productivity = building->getProductivity();
+    if(getCtrl<ctrlPercent>(ID_fishStock))
+        updateFishStock();
 
     // Haus unbesetzt ggf ausblenden
     getCtrl<ctrlText>(10)->setVisible(!building->hasWorker());
