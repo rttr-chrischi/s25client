@@ -65,12 +65,14 @@ void nobBaseMilitary::DestroyBuilding()
         // DoJobWorks implies ActiveSoldier or TradeDonkey
         // Notify the soldier
         if(figRef.isDoingJobWorks() && dynamic_cast<nofActiveSoldier*>(&figRef))
+        {
             static_cast<nofActiveSoldier&>(figRef).homeDestroyedAtBegin();
-        else
+            evacuateFigure(figRef);
+        } else
         {
             figRef.abrogate();
             figRef.startWandering();
-            figRef.startWalking(RANDOM_ENUM(Direction));
+            letFigureWalkOut(figRef);
         }
     }
 

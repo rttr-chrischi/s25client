@@ -105,6 +105,7 @@ void GlobalGameSettings::registerAllAddons()
         AddonSingleSoldierCoinTraining,
         AddonStrandedSoldierReturnSearch,
         AddonNumScoutsExploration,
+        AddonOrderlyDemolition,
         AddonPeacefulMode,
         AddonRefundMaterials,
         AddonRefundOnEmergency,

@@ -199,6 +199,9 @@ public:
     bool walkInRandomDir();
     /// Umherirren starten (frei rumlaufen)
     void startWandering(unsigned burned_wh_id = 0xFFFFFFFF);
+    /// For wandering figures: Return to a warehouse without walking around randomly first.
+    /// Use the flag at the given position if that is connected to a warehouse, else search for another flag right away
+    void returnHomeDirectly(MapPoint flagPos);
     /// Auf Straßen(!) nach Hause laufen
     void goHome(noRoadNode* goal = nullptr);
     /// Aktuellen Weg, auf dem er läuft, fr ungültig erklären

@@ -6,8 +6,10 @@
 #include "GamePlayer.h"
 #include "Loader.h"
 #include "SerializedGameData.h"
+#include "figures/noFigure.h"
 #include "ogl/glArchivItem_Bitmap.h"
 #include "ogl/glSmartBitmap.h"
+#include "random/Random.h"
 #include "world/GameWorld.h"
 #include "nodeObjs/noFire.h"
 #include "s25util/Log.h"
@@ -24,8 +26,24 @@ void noBuilding::destroy()
     world->getPlayer(player).removeBuilding(this, bldType_);
     // Destroy derived buildings
     DestroyBuilding();
+    for(noFigure* figure : evacuatedFigures_)
+        figure->returnHomeDirectly(getFlagPos());
+    evacuatedFigures_.clear();
     // Then go further down the chain
     noBaseBuilding::destroy();
+}
+
+void noBuilding::letFigureWalkOut(noFigure& figure)
+{
+    // For an orderly demolition go to the flag, else in any direction
+    figure.startWalking(isOrderlyDemolition() ? Direction::SouthEast : RANDOM_ENUM(Direction));
+    evacuateFigure(figure);
+}
+
+void noBuilding::evacuateFigure(noFigure& figure)
+{
+    if(isOrderlyDemolition())
+        evacuatedFigures_.push_back(&figure);
 }
 
 void noBuilding::serialize(SerializedGameData& sgd) const

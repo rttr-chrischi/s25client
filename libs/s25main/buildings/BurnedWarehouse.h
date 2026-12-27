@@ -12,7 +12,7 @@ class SerializedGameData;
 class BurnedWarehouse : public noCoordBase
 {
 public:
-    BurnedWarehouse(MapPoint pos, unsigned char player, const PeopleCounts& people);
+    BurnedWarehouse(MapPoint pos, unsigned char player, const PeopleCounts& people, bool isOrderlyDemolition);
     BurnedWarehouse(SerializedGameData& sgd, unsigned obj_id);
 
     ~BurnedWarehouse() override;
@@ -34,4 +34,6 @@ private:
     unsigned go_out_phase;
     // Leute, die noch rauskommen müssen
     PeopleCounts people;
+    /// True if people should return home directly instead of wandering around first
+    bool isOrderlyDemolition_;
 };

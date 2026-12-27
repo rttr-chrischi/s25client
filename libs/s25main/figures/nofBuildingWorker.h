@@ -111,7 +111,8 @@ public:
     /// Wenn wieder Platz an der Flagge ist und eine Ware wieder rausgetragen werden kann
     bool freePlaceAtFlag();
     /// Wenn das Haus des Arbeiters abbrennt
-    void lostWork();
+    /// If returnFlagPos is valid return home from there directly instead of wandering around first
+    void lostWork(MapPoint returnFlagPos = MapPoint::invalid());
     /// Wird aufgerufen, nachdem die Produktion in dem Gebäude, wo er arbeitet, verboten wurde
     void productionStopped();
 };

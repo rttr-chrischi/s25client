@@ -180,6 +180,8 @@ void GameWorld::DestroyBuilding(const MapPoint pt, const unsigned char player)
                 return;
         }
 
+        if(getGGS().isEnabled(AddonId::ORDERLY_DEMOLITION))
+            nbb->setOrderlyDemolition();
         destroyNO(pt);
         // Bauplätze drumrum neu berechnen
         recalcBQAroundPointBig(pt);

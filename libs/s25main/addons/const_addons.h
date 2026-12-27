@@ -93,7 +93,9 @@ ENUM_WITH_STRING(AddonId, LIMIT_CATAPULTS = 0x00000000, INEXHAUSTIBLE_MINES = 0x
 
                  BUILDING_RADIUS = 0x01300000,
 
-                 FORESTER_HARBOR_AVOIDANCE = 0x1400001)
+                 FORESTER_HARBOR_AVOIDANCE = 0x1400001,
+
+                 ORDERLY_DEMOLITION = 0x01500000)
 //-V:AddonId:801
 
 enum class AddonGroup : unsigned

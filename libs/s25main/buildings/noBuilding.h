@@ -5,13 +5,17 @@
 #pragma once
 
 #include "noBaseBuilding.h"
+#include <vector>
 class FOWObject;
+class noFigure;
 class SerializedGameData;
 
 class noBuilding : public noBaseBuilding
 {
     /// How many people opened the door. positive: open, 0: closed, negative: error
     signed char opendoor;
+    /// Figures that left during an orderly demolition and need to be sent home
+    std::vector<noFigure*> evacuatedFigures_;
 
 protected:
     noBuilding(BuildingType type, MapPoint pos, unsigned char player, Nation nation);
@@ -19,6 +23,12 @@ protected:
 
     /// Called to destroy derived classes after building was replaced by fire and removed from players inventory
     virtual void DestroyBuilding() = 0;
+    /// Let an already wandering figure walk out of the building that is being destroyed.
+    void letFigureWalkOut(noFigure& figure);
+    /// Register a figure that is already walking out of the building that is being destroyed.
+    /// In an orderly demolition it will be sent home once the destruction is complete, i.e. all flags and territories
+    /// are updated
+    void evacuateFigure(noFigure& figure);
 
 public:
     void destroy() override;
