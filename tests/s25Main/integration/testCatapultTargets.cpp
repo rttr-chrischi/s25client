@@ -203,17 +203,59 @@ BOOST_FIXTURE_TEST_CASE(SelectTargetInWindow, CatapultWindowFixture)
     table->setSelection(0u);
     wndBase.msgButtonClick(btToggle);
     BOOST_TEST(catapult->getSelectedTargets().size() == 1u);
+    const MapPoint firstPos = catapult->getSelectedTargets()[0];
     wndBase.msgPaintBefore();
     BOOST_TEST(table->getItemText(0, 0) == "X");
     BOOST_TEST(table->getItemText(1, 0).empty());
     // Row is still highlighted
     BOOST_TEST(table->getSelection().value() == 0u);
+    BOOST_TEST(wnd.getMarkedTarget().value() == firstPos);
     wndBase.msgTableChooseItem(20, 0);
     BOOST_TEST(catapult->getSelectedTargets().empty());
 
-    world.destroyNO(targets[0]->getPos());
+    // The correct target is used after sorting
+    wndBase.msgTableChooseItem(20, 1);
+    BOOST_TEST_REQUIRE(catapult->getSelectedTargets().size() == 1u);
+    const MapPoint selectedPos = catapult->getSelectedTargets()[0];
+    BOOST_TEST_REQUIRE(selectedPos != firstPos);
+    wndBase.msgPaintBefore();
+    table->sortRows(0, TableSortDir::Descending);
+    BOOST_TEST_REQUIRE(table->getItemText(0, 0) == "X");
+    table->setSelection(0u);
+    wndBase.msgPaintBefore();
+    BOOST_TEST(wnd.getMarkedTarget().value() == selectedPos);
+    // Order and highlighting are kept if the targets change
+    world.destroyNO(firstPos);
     wndBase.msgPaintBefore();
     BOOST_TEST(table->getNumRows() == targets.size() - 1);
+    BOOST_TEST(table->getItemText(0, 0) == "X");
+    BOOST_TEST(table->getSelection().value() == 0u);
+    BOOST_TEST(wnd.getMarkedTarget().value() == selectedPos);
+    wndBase.msgButtonClick(btToggle);
+    BOOST_TEST(catapult->getSelectedTargets().empty());
+
+    table->setSelection(std::nullopt);
+    wndBase.msgPaintBefore();
+    BOOST_TEST(!wnd.getMarkedTarget());
+}
+
+BOOST_FIXTURE_TEST_CASE(DirectionOfTarget, CatapultFixture)
+{
+    const auto getDirection = [this](const MapPoint from, const Position offset) {
+        return iwCatapult::getDirectionName(world, from, world.makeMapPoint(Position(from) + offset));
+    };
+    // Also check over the borders of the map. A node is twice as wide as high
+    for(const MapPoint from : {MapPoint(40, 40), MapPoint(0, 0), MapPoint(79, 78)})
+    {
+        BOOST_TEST(getDirection(from, Position(0, -10)) == "N");
+        BOOST_TEST(getDirection(from, Position(5, -10)) == "NE");
+        BOOST_TEST(getDirection(from, Position(10, 0)) == "E");
+        BOOST_TEST(getDirection(from, Position(5, 10)) == "SE");
+        BOOST_TEST(getDirection(from, Position(0, 10)) == "S");
+        BOOST_TEST(getDirection(from, Position(-5, 10)) == "SW");
+        BOOST_TEST(getDirection(from, Position(-10, 0)) == "W");
+        BOOST_TEST(getDirection(from, Position(-5, -10)) == "NW");
+    }
 }
 
 BOOST_AUTO_TEST_SUITE_END()
