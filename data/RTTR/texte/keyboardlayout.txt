@@ -17,6 +17,7 @@ I:.................... Open inventory
 SPACE:................ Switch contruction aid function
 C:.................... Check information about houses
 S:.................... Show status of houses
+O:.................... Show fish stock (with fish reproduction)
 
 Z:.................... Zoom current window
 V:.................... Game acceleration

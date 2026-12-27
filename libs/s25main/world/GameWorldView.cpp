@@ -208,6 +208,8 @@ void GameWorldView::draw(const RoadBuildState& rb, const MapPoint selected, bool
                     drawConstructionAid(curPt, curPos);
                 if(resourceRevealMode != Cheats::ResourceRevealMode::Nothing)
                     drawResource(curPt, curPos, resourceRevealMode);
+                if(showFishStock_)
+                    drawFishStock(curPt, curPos);
             } else if(visibility == Visibility::FogOfWar)
             {
                 const FOWObject* fowobj = gwv.getYoungestFOWObject(MapPoint(curPt));
@@ -633,6 +635,25 @@ void GameWorldView::drawResource(const MapPoint& pt, DrawPoint curPos, const Che
     }
 }
 
+void GameWorldView::drawFishStock(const MapPoint& pt, DrawPoint curPos)
+{
+    const Resource resource = gwv.getNode(pt).resources;
+    if(resource.getType() != ResourceType::Fish)
+        return;
+    auto* bm = LOADER.getWareTex(GoodType::Fish);
+    if(!bm)
+        return;
+
+    constexpr unsigned emptyColor = 0x80404040;
+    if(resource.getAmount() == 0)
+        bm->drawFull(curPos, emptyColor);
+    for([[maybe_unused]] const auto i : helpers::range(resource.getAmount()))
+    {
+        bm->drawFull(curPos);
+        curPos.y -= 4;
+    }
+}
+
 void GameWorldView::toggleShowBQ()
 {
     show_bq = !show_bq;
@@ -645,6 +666,11 @@ void GameWorldView::toggleShowNames()
     show_names = !show_names;
     saveIngameSettingsValues();
     onHudSettingsChanged();
+}
+
+void GameWorldView::toggleShowFishStock()
+{
+    showFishStock_ = !showFishStock_;
 }
 
 void GameWorldView::toggleShowProductivity()
@@ -669,6 +695,7 @@ void GameWorldView::copyHudSettingsTo(GameWorldView& other, bool copyBQ) const
     other.show_bq = (copyBQ ? show_bq : false);
     other.show_names = show_names;
     other.show_productivity = show_productivity;
+    other.showFishStock_ = showFishStock_;
 }
 
 void GameWorldView::moveBy(const DrawPoint& numPixels)

@@ -19,6 +19,7 @@
 #include "ogl/glArchivItem_Bitmap.h"
 #include "ogl/glArchivItem_Bitmap_Player.h"
 #include "postSystem/PostMsgWithBuilding.h"
+#include "world/FishStock.h"
 #include "world/GameWorld.h"
 #include "gameTypes/MineResourceBehavior.h"
 #include "gameTypes/Resource.h"
@@ -542,6 +543,9 @@ void nobUsual::onOutOfResources()
     productivity = 0;
     std::fill(lastProductivities.begin(), lastProductivities.end(), 0);
 
+    // The building will become useful again
+    const bool isTemporary = getBuildingType() == BuildingType::Fishery && isFishReproductionEnabled(world->getGGS());
+
     const char* error;
     if(getBuildingType() == BuildingType::Well)
         error = _("This well has dried out");
@@ -550,12 +554,15 @@ void nobUsual::onOutOfResources()
     else if(getBuildingType() == BuildingType::Quarry)
         error = _("No more stones in range");
     else if(getBuildingType() == BuildingType::Fishery)
-        error = _("No more fish in range");
+        error = isTemporary ? _("No more fish in range. The stock will recover slowly.") : _("No more fish in range");
     else
         return;
 
     sendPostMessage(
       player, std::make_unique<PostMsgWithBuilding>(getEvMgr().getCurrentGF(), error, PostCategory::Economy, *this));
+    if(isTemporary)
+        return;
+
     world->getNotifications().publish(BuildingNote(BuildingNote::NoRessources, player, getPos(), getBuildingType()));
 
     if(GAMECLIENT.getPlayerId() == player && world->getGGS().isEnabled(AddonId::DEMOLISH_BLD_WO_RES))
