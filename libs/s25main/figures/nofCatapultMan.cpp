@@ -8,6 +8,7 @@
 #include "GamePlayer.h"
 #include "Loader.h"
 #include "SerializedGameData.h"
+#include "buildings/nobCatapult.h"
 #include "buildings/nobMilitary.h"
 #include "buildings/nobUsual.h"
 #include "enum_cast.hpp"
@@ -94,6 +95,21 @@ void nofCatapultMan::drawWorking(DrawPoint drawPt)
     }
 }
 
+std::vector<nofCatapultMan::PossibleTarget> nofCatapultMan::findTargets() const
+{
+    // Catapults of old savegames do not support choosing targets
+    const auto* catapult = dynamic_cast<const nobCatapult*>(workplace);
+    std::vector<PossibleTarget> possibleTargets, selectedTargets;
+    for(const nobMilitary* building : nobCatapult::getPossibleTargets(*world, pos, player))
+    {
+        const MapPoint targetPos = building->getPos();
+        possibleTargets.emplace_back(targetPos, world->calcDistance(pos, targetPos));
+        if(catapult && catapult->isTargetSelected(targetPos))
+            selectedTargets.push_back(possibleTargets.back());
+    }
+    return selectedTargets.empty() ? possibleTargets : selectedTargets;
+}
+
 void nofCatapultMan::handleDerivedEvent(const unsigned /*id*/)
 {
     switch(state)
@@ -103,32 +119,7 @@ void nofCatapultMan::handleDerivedEvent(const unsigned /*id*/)
         {
             // Fertig mit warten --> anfangen zu arbeiten
 
-            // Liste von potentiellen Zielen
-            std::vector<PossibleTarget> possibleTargets;
-
-            sortedMilitaryBlds buildings = world->lookForMilitaryBuildings(pos, 3);
-            for(auto* building : buildings)
-            {
-                // Auch ein richtiges Militärgebäude (kein HQ usw.),
-                if(building->getGOT() == GO_Type::NobMilitary
-                   && world->getPlayer(player).isAttackable(building->getPlayer()))
-                {
-                    // Was nicht im Nebel liegt und auch schon besetzt wurde (nicht neu gebaut)?
-                    if(world->getNode(building->getPos()).fow[player].visibility == Visibility::Visible
-                       && !static_cast<nobMilitary*>(building)->isNewBuilt())
-                    {
-                        // Entfernung ausrechnen
-                        unsigned distance = world->calcDistance(pos, building->getPos());
-
-                        // Entfernung nicht zu hoch?
-                        if(distance <= CATAPULT_MAX_TARGET_RANGE)
-                        {
-                            // Mit in die Liste aufnehmen
-                            possibleTargets.push_back(PossibleTarget(building->getPos(), distance));
-                        }
-                    }
-                }
-            }
+            const std::vector<PossibleTarget> possibleTargets = findTargets();
 
             // Gibts evtl keine Ziele?
             if(possibleTargets.empty())

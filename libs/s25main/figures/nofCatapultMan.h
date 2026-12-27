@@ -5,6 +5,7 @@
 #pragma once
 
 #include "nofBuildingWorker.h"
+#include <vector>
 class SerializedGameData;
 class nobUsual;
 
@@ -39,6 +40,9 @@ private:
     void drawWorking(DrawPoint drawPt) override;
     /// Id in jobs.bob or carrier.bob when carrying a ware
     unsigned short getCarryID() const override { return 0; }
+    /// Return the buildings to choose the next target from:
+    /// The ones selected by the player or all in range if there are none
+    std::vector<PossibleTarget> findTargets() const;
 
 public:
     nofCatapultMan(MapPoint pos, unsigned char player, nobUsual* workplace);

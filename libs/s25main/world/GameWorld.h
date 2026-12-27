@@ -14,6 +14,7 @@ class GameInterface;
 class MilitarySquares;
 class noBaseBuilding;
 class noBuildingSite;
+class nobMilitary;
 class noRoadNode;
 class nofActiveSoldier;
 class nofAttacker;
@@ -85,6 +86,9 @@ public:
     void SetBuildingSite(BuildingType type, MapPoint pt, unsigned char player);
     /// Gebäude bzw Baustelle abreißen
     void DestroyBuilding(MapPoint pt, unsigned char player);
+    /// Remove the military building from the selected targets of all catapults which can't attack it (anymore)
+    /// because it was destroyed or captured and send the message to their owners
+    void removeCatapultTarget(const nobMilitary& target, bool isDestroyed);
 
     /// Find a path for people using roads.
     RoadPathDirection findHumanPathOnRoads(const noRoadNode& start, const noRoadNode& goal, unsigned* length = nullptr,

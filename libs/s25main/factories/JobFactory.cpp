@@ -76,7 +76,7 @@ std::unique_ptr<noFigure> JobFactory::createJob(const Job jobId, const MapPoint 
         case Job::Metalworker: return std::make_unique<nofMetalworker>(pt, player, &checkedCast<nobUsual>(goal));
         case Job::Baker: return std::make_unique<nofBaker>(pt, player, &checkedCast<nobUsual>(goal));
         case Job::Helper:
-            if(goal.getGOT() == GO_Type::NobUsual)
+            if(goal.getGOT() == GO_Type::NobUsual || goal.getGOT() == GO_Type::NobCatapult)
             {
                 auto* goalBld = &checkedCast<nobUsual>(goal);
                 if(goalBld->getBuildingType() == BuildingType::Well)

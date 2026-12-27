@@ -15,6 +15,7 @@
 #include "Ware.h"
 #include "buildings/BurnedWarehouse.h"
 #include "buildings/noBuildingSite.h"
+#include "buildings/nobCatapult.h"
 #include "buildings/nobHQ.h"
 #include "buildings/nobHarborBuilding.h"
 #include "buildings/nobMilitary.h"
@@ -109,7 +110,8 @@
 /// 13: SeaId & HarborId: World::harborData w/o dummy entry at 0
 /// 14: Remove "age" field in nobBaseMilitary
 /// 15: Add sea to HarborPos::Neighbor
-static const unsigned currentGameDataVersion = 15;
+/// 16: Add nobCatapult with selected targets
+static const unsigned currentGameDataVersion = 16;
 // clang-format on
 
 std::unique_ptr<GameObject> SerializedGameData::createGameObject(const GO_Type got, const unsigned obj_id)
@@ -187,6 +189,7 @@ std::unique_ptr<GameObject> SerializedGameData::createGameObject(const GO_Type g
         RTTR_CREATE_GO(GO_Type::NofTempleservant, nofTempleServant);
         RTTR_CREATE_GO(GO_Type::Grapefield, noGrapefield);
         RTTR_CREATE_GO(GO_Type::NobTemple, nobTemple);
+        RTTR_CREATE_GO(GO_Type::NobCatapult, nobCatapult);
         RTTR_CREATE_GO(GO_Type::NofSkinner, nofSkinner);
         RTTR_CREATE_GO(GO_Type::NofTanner, nofTanner);
         RTTR_CREATE_GO(GO_Type::NofLeatherWorker, nofLeatherWorker);

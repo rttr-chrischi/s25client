@@ -73,6 +73,7 @@ void GlobalGameSettings::registerAllAddons()
         AddonBattlefieldPromotion,
         AddonBurnDuration,
         AddonCatapultGraphics,
+        AddonCatapultTargets,
         AddonChangeGoldDeposits,
         AddonCharburner,
         AddonCoinsCapturedBld,

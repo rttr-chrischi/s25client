@@ -4,6 +4,7 @@
 
 #include "BuildingFactory.h"
 #include "GamePlayer.h"
+#include "buildings/nobCatapult.h"
 #include "buildings/nobHQ.h"
 #include "buildings/nobHarborBuilding.h"
 #include "buildings/nobMilitary.h"
@@ -27,6 +28,7 @@ noBuilding* BuildingFactory::createBuilding(GameWorldBase& world, const Building
         case BuildingType::Watchtower:
         case BuildingType::Fortress: bld = new nobMilitary(type, pt, player, nation); break;
         case BuildingType::Shipyard: bld = new nobShipYard(pt, player, nation); break;
+        case BuildingType::Catapult: bld = new nobCatapult(pt, player, nation); break;
         case BuildingType::Temple: bld = new nobTemple(pt, player, nation); break;
         default: bld = new nobUsual(type, pt, player, nation); break;
     }

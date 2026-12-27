@@ -5,9 +5,12 @@
 #include "GameCommands.h"
 #include "AddonHelperFunctions.h"
 #include "GamePlayer.h"
+#include "GlobalGameSettings.h"
 #include "LeatherLoader.h"
 #include "WineLoader.h"
+#include "addons/const_addons.h"
 #include "buildings/nobBaseWarehouse.h"
+#include "buildings/nobCatapult.h"
 #include "buildings/nobHarborBuilding.h"
 #include "buildings/nobMilitary.h"
 #include "buildings/nobShipYard.h"
@@ -383,6 +386,15 @@ void SetTempleProductionMode::execute(GameWorld& world, uint8_t playerId)
     auto* const bld = world.getSpecObj<nobTemple>(pt_);
     if(bld && bld->getPlayer() == playerId)
         bld->setProductionMode(productionMode);
+}
+
+void SetCatapultTarget::execute(GameWorld& world, uint8_t playerId)
+{
+    if(!world.getGGS().isEnabled(AddonId::CATAPULT_TARGETS))
+        return;
+    auto* const bld = world.getSpecObj<nobCatapult>(pt_);
+    if(bld && bld->getPlayer() == playerId)
+        bld->setTargetSelected(target, selected);
 }
 
 void StartStopExpedition::execute(GameWorld& world, uint8_t playerId)

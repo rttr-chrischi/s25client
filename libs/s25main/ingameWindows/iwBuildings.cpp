@@ -18,6 +18,7 @@
 #include "files.h"
 #include "iwBaseWarehouse.h"
 #include "iwBuilding.h"
+#include "iwCatapult.h"
 #include "iwHarborBuilding.h"
 #include "iwHelp.h"
 #include "iwMilitaryBuilding.h"
@@ -151,7 +152,15 @@ void iwBuildings::msgButtonClick(const unsigned ctrl_id)
         goToFirstMatching<iwBaseWarehouse>(bldType, buildingRegister.getStorehouses());
     else if(bldType == BuildingType::Temple)
         goToFirstMatching<iwTempleBuilding>(bldType, buildingRegister.getBuildings(bldType));
-    else
+    else if(bldType == BuildingType::Catapult && gwv.getWorld().getGGS().isEnabled(AddonId::CATAPULT_TARGETS))
+    {
+        const auto& catapults = buildingRegister.getBuildings(bldType);
+        // Catapults of old savegames do not support choosing targets
+        if(!catapults.empty() && catapults.front()->getGOT() == GO_Type::NobCatapult)
+            goToFirstMatching<iwCatapult>(bldType, catapults);
+        else
+            goToFirstMatching<iwBuilding>(bldType, catapults);
+    } else
         goToFirstMatching<iwBuilding>(bldType, buildingRegister.getBuildings(bldType));
 }
 
