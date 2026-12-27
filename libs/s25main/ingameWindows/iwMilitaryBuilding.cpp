@@ -12,6 +12,7 @@
 #include "addons/const_addons.h"
 #include "buildings/nobMilitary.h"
 #include "controls/ctrlImageButton.h"
+#include "drivers/VideoDriverWrapper.h"
 #include "figures/nofPassiveSoldier.h"
 #include "helpers/containerUtils.h"
 #include "iwDemolishBuilding.h"
@@ -28,6 +29,7 @@
 #include "gameData/const_gui_ids.h"
 
 constexpr unsigned ARMOR_ENABLE_BUTTON_ID = 10 + NUM_SOLDIER_RANKS * 4 + 1;
+constexpr unsigned ONLY_MAX_RANK_BUTTON_ID = ARMOR_ENABLE_BUTTON_ID + 1;
 constexpr unsigned HEIGHT_OF_ROW = 38;
 
 iwMilitaryBuilding::iwMilitaryBuilding(GameWorldView& gwv, GameCommandFactory& gcFactory, nobMilitary* const building)
@@ -99,12 +101,18 @@ iwMilitaryBuilding::iwMilitaryBuilding(GameWorldView& gwv, GameCommandFactory& g
         addImageButton(10, DrawPoint(126, btOffset.y + 147), Extent(32, 32), TextureColor::Grey,
                        LOADER.getImageN("io_new", 12), _("Send soldiers home"));
 
+        addImageButton(ONLY_MAX_RANK_BUTTON_ID, DrawPoint(16, btOffset.y + 115), Extent(30, 32), TextureColor::Grey,
+                       LOADER.getMapTexture(2321 + gwv.getWorld().getGGS().getMaxMilitaryRank()),
+                       _("Only allow soldiers of the highest rank"));
+
+        const std::string fewerTooltip = std::string(_("Fewer")) + "\n" + _("Shift: None");
+        const std::string moreTooltip = std::string(_("More")) + "\n" + _("Shift: Maximum");
         const unsigned Y_SPACING = 30;
         for(unsigned i = 0; i < NUM_SOLDIER_RANKS; ++i)
         {
             // Minus
             addImageButton(11 + (4 * i), DrawPoint(69 + btOffset.x / 2, 136 + btOffsetLeatherAddon.y + Y_SPACING * i),
-                           Extent(24, 24), TextureColor::Red1, LOADER.getImageN("io", 139), _("Fewer"));
+                           Extent(24, 24), TextureColor::Red1, LOADER.getImageN("io", 139), fewerTooltip);
             // Background
             addImage(12 + (4 * i), DrawPoint(113 + btOffset.x / 2, 148 + btOffsetLeatherAddon.y + Y_SPACING * i),
                      LOADER.getMapTexture(2298));
@@ -113,7 +121,7 @@ iwMilitaryBuilding::iwMilitaryBuilding(GameWorldView& gwv, GameCommandFactory& g
                      LOADER.getMapTexture(2321 + i));
             // Plus
             addImageButton(14 + (4 * i), DrawPoint(133 + btOffset.x / 2, 136 + btOffsetLeatherAddon.y + Y_SPACING * i),
-                           Extent(24, 24), TextureColor::Green2, LOADER.getImageN("io", 138), _("More"));
+                           Extent(24, 24), TextureColor::Green2, LOADER.getImageN("io", 138), moreTooltip);
         }
     }
 }
@@ -315,6 +323,18 @@ void iwMilitaryBuilding::msgButtonClick(const unsigned ctrl_id)
             }
         }
         break;
+        case ONLY_MAX_RANK_BUTTON_ID:
+        {
+            const unsigned maxRank = gwv.getWorld().getGGS().getMaxMilitaryRank();
+            // Allow the wanted soldiers first so they can be ordered when the others are sent home
+            gcFactory.SetTroopLimit(building->getPos(), maxRank, building->getMaxTroopsCt());
+            for(unsigned rank = 0; rank < NUM_SOLDIER_RANKS; ++rank)
+            {
+                if(rank != maxRank)
+                    gcFactory.SetTroopLimit(building->getPos(), rank, 0);
+            }
+        }
+        break;
         case ARMOR_ENABLE_BUTTON_ID:
         {
             if(!GAMECLIENT.isReplayModeOn())
@@ -335,19 +355,22 @@ void iwMilitaryBuilding::msgButtonClick(const unsigned ctrl_id)
             if(ctrl_id > 10)
             {
                 const unsigned id = ctrl_id - 11;
+                // With shift go directly to the limit instead of changing it by one
+                const bool useLimit = VIDEODRIVER.getModKeyState().shift;
                 if(id % 4 == 3)
                 {
                     const unsigned rank = (id - 3) / 4;
                     const unsigned count = building->getTroopLimit(rank);
                     if(count < building->getMaxTroopsCt())
-                        gcFactory.SetTroopLimit(building->getPos(), rank, count + 1);
+                        gcFactory.SetTroopLimit(building->getPos(), rank,
+                                                useLimit ? building->getMaxTroopsCt() : count + 1);
                 } else
                 {
                     RTTR_Assert(id % 4 == 0);
                     const unsigned rank = id / 4;
                     const unsigned count = building->getTroopLimit(rank);
                     if(count > 0)
-                        gcFactory.SetTroopLimit(building->getPos(), rank, count - 1);
+                        gcFactory.SetTroopLimit(building->getPos(), rank, useLimit ? 0 : count - 1);
                 }
             }
         }
