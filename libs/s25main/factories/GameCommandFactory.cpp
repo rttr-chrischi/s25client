@@ -16,9 +16,10 @@ bool GameCommandFactory::DestroyFlag(const MapPoint pt)
     return addGC(new gc::DestroyFlag(pt));
 }
 
-bool GameCommandFactory::BuildRoad(const MapPoint pt, bool boat_road, const std::vector<Direction>& route)
+bool GameCommandFactory::BuildRoad(const MapPoint pt, bool boat_road, const std::vector<Direction>& route,
+                                   const bool autoFlags)
 {
-    return addGC(new gc::BuildRoad(pt, boat_road, route));
+    return addGC(new gc::BuildRoad(pt, boat_road, route, autoFlags));
 }
 
 bool GameCommandFactory::DestroyRoad(const MapPoint pt, Direction start_dir)

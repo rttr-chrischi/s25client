@@ -12,6 +12,7 @@
 #include "Settings.h"
 #include "SoundManager.h"
 #include "WindowManager.h"
+#include "addons/AddonAutoFlags.h"
 #include "addons/AddonMaxWaterwayLength.h"
 #include "buildings/noBuildingSite.h"
 #include "buildings/nobHQ.h"
@@ -899,6 +900,9 @@ bool dskGameInterface::msgKeyDown(const KeyEvent& ke)
         case 'd': // Enable/Disable fog of war (in replay mode)
             toggleFoW();
             return true;
+        case 'f': // Enable/disable automatic flag placement
+            toggleAutoFlags();
+            return true;
         case 'h': // Go to HQ
         {
             const GamePlayer& player = worldViewer.getPlayer();
@@ -1164,9 +1168,20 @@ void dskGameInterface::onChatCommand(const std::string& cmd)
     }
 }
 
+void dskGameInterface::toggleAutoFlags()
+{
+    const auto mode = static_cast<AutoFlagsMode>(game_->ggs_.getSelection(AddonId::AUTOFLAGS));
+    if(mode != AutoFlagsMode::PlayerChoice || GAMECLIENT.isReplayModeOn())
+        return;
+    SETTINGS.ingame.autoFlags = !SETTINGS.ingame.autoFlags;
+    messenger.addMessage(_("SYSTEM"), COLOR_GREY, ChatDestination::System,
+                         SETTINGS.ingame.autoFlags ? _("Automatic flag placement enabled.") :
+                                                     _("Automatic flag placement disabled."));
+}
+
 void dskGameInterface::GI_BuildRoad()
 {
-    if(GAMECLIENT.BuildRoad(road.start, road.mode == RoadBuildMode::Boat, road.route))
+    if(GAMECLIENT.BuildRoad(road.start, road.mode == RoadBuildMode::Boat, road.route, SETTINGS.ingame.autoFlags))
     {
         road.mode = RoadBuildMode::Disabled;
         WINDOWMANAGER.setCursor(Cursor::Hand);

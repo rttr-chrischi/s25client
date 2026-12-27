@@ -6,6 +6,7 @@
 #include "GamePlayer.h"
 #include "PointOutput.h"
 #include "RttrForeachPt.h"
+#include "addons/AddonAutoFlags.h"
 #include "addons/const_addons.h"
 #include "buildings/nobBaseWarehouse.h"
 #include "buildings/nobMilitary.h"
@@ -63,6 +64,14 @@ class TestSetTroopLimit : public gc::SetTroopLimit
 {
 public:
     TestSetTroopLimit(const MapPoint pt, const uint8_t rank, const uint32_t count) : gc::SetTroopLimit(pt, rank, count)
+    {}
+};
+
+class TestBuildRoad : public gc::BuildRoad
+{
+public:
+    TestBuildRoad(const MapPoint pt, std::vector<Direction> route, bool autoFlags)
+        : gc::BuildRoad(pt, false, std::move(route), autoFlags)
     {}
 };
 
@@ -140,6 +149,62 @@ BOOST_FIXTURE_TEST_CASE(PlaceFlagTest, WorldWithGCExecution2P)
     // And everything clear now
     for(const MapPoint nb : world.getNeighbours(flagPt))
         BOOST_TEST_REQUIRE(world.getNode(nb).bq == BuildingQuality::Castle);
+}
+
+BOOST_FIXTURE_TEST_CASE(AutoFlagsAddon, WorldWithGCExecution2P)
+{
+    const MapPoint startPt = hqPos + MapPoint(-6, 4);
+    const std::vector<Direction> route(6, Direction::East);
+    const MapPoint endPt = startPt + MapPoint(route.size(), 0);
+    const auto buildAndCountFlags = [&](const bool autoFlags) {
+        this->SetFlag(startPt);
+        this->BuildRoad(startPt, false, route, autoFlags);
+        BOOST_TEST_REQUIRE(world.getSpecObj<noFlag>(endPt));
+        unsigned numFlags = 0;
+        for(unsigned i = 1; i < route.size(); i++)
+        {
+            const MapPoint curPt = startPt + MapPoint(i, 0);
+            if(world.getSpecObj<noFlag>(curPt))
+            {
+                ++numFlags;
+                this->DestroyFlag(curPt);
+            }
+        }
+        this->DestroyFlag(startPt);
+        this->DestroyFlag(endPt);
+        return numFlags;
+    };
+    const unsigned maxFlags = route.size() / 2 - 1;
+
+    for(const bool playerChoice : {false, true})
+    {
+        ggs.setSelection(AddonId::AUTOFLAGS, static_cast<unsigned>(AutoFlagsMode::Disabled));
+        BOOST_TEST(buildAndCountFlags(playerChoice) == 0u);
+        ggs.setSelection(AddonId::AUTOFLAGS, static_cast<unsigned>(AutoFlagsMode::AllPlayers));
+        BOOST_TEST(buildAndCountFlags(playerChoice) == maxFlags);
+        // Can be changed for every road
+        ggs.setSelection(AddonId::AUTOFLAGS, static_cast<unsigned>(AutoFlagsMode::PlayerChoice));
+        BOOST_TEST(buildAndCountFlags(playerChoice) == (playerChoice ? maxFlags : 0u));
+    }
+}
+
+BOOST_AUTO_TEST_CASE(BuildRoadFromOldReplayHasNoAutoFlags)
+{
+    Serializer ser;
+    const std::vector<Direction> route(4, Direction::East);
+    TestBuildRoad(MapPoint(3, 4), route, true).serialize(ser);
+
+    {
+        Serializer serCopy(ser.getData(), ser.getLength());
+        gc::Deserializer curVersion(serCopy);
+        gc::GameCommand::deserialize(curVersion);
+        BOOST_TEST(curVersion.getBytesLeft() == 0u);
+    }
+
+    // Version 2 doesn't have the flag, so it must not be read
+    gc::Deserializer oldVersion(ser, 2);
+    gc::GameCommand::deserialize(oldVersion);
+    BOOST_TEST(oldVersion.getBytesLeft() == 1u);
 }
 
 BOOST_FIXTURE_TEST_CASE(BuildRoadTest, WorldWithGCExecution2P)

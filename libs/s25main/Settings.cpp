@@ -178,6 +178,7 @@ void Settings::loadIngameDefaults()
     ingame.showNames = false;
     ingame.showProductivity = false;
     ingame.minimapExtended = false;
+    ingame.autoFlags = true;
     // }
 
     // windows
@@ -392,6 +393,7 @@ void Settings::loadIngame()
         ingame.showNames = iniIngame->getBoolValue("show_names");
         ingame.showProductivity = iniIngame->getBoolValue("show_productivity");
         ingame.minimapExtended = iniIngame->getBoolValue("minimap_extended");
+        ingame.autoFlags = iniIngame->getValue("auto_flags", true) != 0;
         // }
         // ingame windows
         for(const auto& window : persistentWindows)
@@ -554,6 +556,7 @@ void Settings::saveIngame()
     iniIngame->setValue("show_names", ingame.showNames);
     iniIngame->setValue("show_productivity", ingame.showProductivity);
     iniIngame->setValue("minimap_extended", ingame.minimapExtended);
+    iniIngame->setValue("auto_flags", ingame.autoFlags);
     // }
 
     // ingame windows

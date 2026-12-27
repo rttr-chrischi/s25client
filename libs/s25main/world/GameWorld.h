@@ -109,7 +109,9 @@ public:
     void setPointRoad(MapPoint pt, Direction dir, PointRoad type);
 
     /// Actually build a road. Return the endpoint of the built road on success, else an invalid state.
-    MapPoint BuildRoad(unsigned char playerId, bool boat_road, MapPoint start, const std::vector<Direction>& route);
+    /// autoFlags is the choice of the player and only used if the addon leaves it to the players
+    MapPoint BuildRoad(unsigned char playerId, bool boat_road, MapPoint start, const std::vector<Direction>& route,
+                       bool autoFlags = false);
 
     /// Recalculates the ownership around a military building
     void recalcTerritory(const noBaseBuilding& building, TerritoryChangeReason reason);
