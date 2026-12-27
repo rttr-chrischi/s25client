@@ -20,6 +20,7 @@ S:.................... Pokaż status budynków
 
 Z:.................... Powiększenie obecnego okna
 V:.................... Przyspieszenie gry
++/-:.................. Zwiększ/zmniejsz szybkość gry (tylko host)
 
 Alt-W, Esc:........... Zamknięcie aktywnego okna
 Alt-Q:................ Wyjście z gry

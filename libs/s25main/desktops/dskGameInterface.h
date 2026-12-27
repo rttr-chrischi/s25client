@@ -60,6 +60,7 @@ public:
     void CI_ReplayEndReached(const std::string& msg) override;
     void CI_GamePaused() override;
     void CI_GameResumed() override;
+    void CI_GameSpeedChanged(std::chrono::milliseconds gfLength) override;
     void CI_Error(ClientError ce) override;
     void CI_PlayersSwapped(unsigned player1, unsigned player2) override;
 
@@ -140,6 +141,8 @@ protected:
 
     void stopScrolling();
     void startScrolling(const Position& mousePos);
+    /// Return true if the local player may change the speed of the game
+    bool canChangeSpeed() const;
     void toggleFoW();              // Switch Fog of War mode if possible
     void disableFoW(bool hideFOW); // Set Fog of War mode if possible
     void showPersistentWindowsAfterSwitch();

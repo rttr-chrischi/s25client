@@ -1262,6 +1262,11 @@ bool GameServer::onGameMessage(const GameMessage_Speed& msg)
         kickPlayer(msg.senderPlayerID, KickReason::InvalidMsg, __LINE__);
         return true;
     }
+    // Only the host may change the speed. Ignore invalid values as they affect all players
+    if(!isHost(msg.senderPlayerID))
+        return true;
+    if(msg.gf_length < MAX_SPEED_DEBUG || msg.gf_length > MIN_SPEED_DEBUG)
+        return true;
     framesinfo.gfLengthReq = msg.gf_length;
     return true;
 }
