@@ -95,7 +95,7 @@ void nobUsual::DestroyBuilding()
     // Arbeiter Bescheid sagen
     if(worker)
     {
-        worker->lostWork();
+        worker->lostWork(getReturnFlagPos());
         worker = nullptr;
     } else
         world->getPlayer(player).jobNotWanted(this);

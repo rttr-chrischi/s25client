@@ -68,5 +68,6 @@ public:
     void draw(DrawPoint drawPt) override;
 
     // Wird von der Baustelle aus aufgerufen, um den Bauarbeiter zu sagen, dass er gehen kann
-    void lostWork();
+    /// If returnFlagPos is valid return home from there directly instead of wandering around first
+    void lostWork(MapPoint returnFlagPos = MapPoint::invalid());
 };

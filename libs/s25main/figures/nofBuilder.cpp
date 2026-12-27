@@ -80,7 +80,7 @@ void nofBuilder::abrogateWorkplace()
     }
 }
 
-void nofBuilder::lostWork()
+void nofBuilder::lostWork(const MapPoint returnFlagPos)
 {
     building_site = nullptr;
 
@@ -92,6 +92,8 @@ void nofBuilder::lostWork()
         getEvMgr().removeEvent(current_ev);
 
         startWandering();
+        if(returnFlagPos.isValid())
+            returnHomeDirectly(returnFlagPos);
         wander();
         state = BuilderState::FigureWork;
     }

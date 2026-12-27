@@ -226,7 +226,7 @@ bool nofBuildingWorker::freePlaceAtFlag()
     } else
         return false;
 }
-void nofBuildingWorker::lostWork()
+void nofBuildingWorker::lostWork(const MapPoint returnFlagPos)
 {
     switch(state)
     {
@@ -257,6 +257,8 @@ void nofBuildingWorker::lostWork()
 
             // Rumirren
             startWandering();
+            if(returnFlagPos.isValid())
+                returnHomeDirectly(returnFlagPos);
             wander();
 
             // Evtl. Sounds löschen
@@ -281,6 +283,8 @@ void nofBuildingWorker::lostWork()
             // Bei diesen States läuft man schon, darf also nicht noch zusätzlich Wander aufrufen, da man dann ja im
             // Laufen nochmal losläuft!
             startWandering();
+            if(returnFlagPos.isValid())
+                returnHomeDirectly(returnFlagPos);
 
             // Evtl. Sounds löschen
             world->getSoundMgr().stopSounds(*this);

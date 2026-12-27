@@ -22,7 +22,6 @@
 #include "ogl/glSmartBitmap.h"
 #include "pathfinding/RoadPathFinder.h"
 #include "postSystem/PostMsgWithBuilding.h"
-#include "random/Random.h"
 #include "world/GameWorld.h"
 #include "nodeObjs/noShip.h"
 #include "gameData/BuildingConsts.h"
@@ -119,7 +118,7 @@ void nobHarborBuilding::DestroyBuilding()
 
         figure.abrogate();
         figure.startWandering();
-        figure.startWalking(RANDOM_ENUM(Direction));
+        letFigureWalkOut(figure);
     }
     figures_for_ships.clear();
 
@@ -132,7 +131,7 @@ void nobHarborBuilding::DestroyBuilding()
         RTTR_Assert(!soldier.getHomeBld());
         RTTR_Assert(!soldier.getGoal());
         soldier.startWandering();
-        soldier.startWalking(RANDOM_ENUM(Direction));
+        letFigureWalkOut(soldier);
     }
     soldiers_for_ships.clear();
 

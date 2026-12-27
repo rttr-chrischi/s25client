@@ -83,7 +83,7 @@ void nofPlaner::abrogateWorkplace()
     }
 }
 
-void nofPlaner::lostWork()
+void nofPlaner::lostWork(const MapPoint returnFlagPos)
 {
     building_site = nullptr;
 
@@ -100,6 +100,8 @@ void nofPlaner::lostWork()
         }
 
         startWandering();
+        if(returnFlagPos.isValid())
+            returnHomeDirectly(returnFlagPos);
         // wenn wir schon laufen, nicht nochmal laufen!
         if(state != PlanerState::Walking)
             wander();

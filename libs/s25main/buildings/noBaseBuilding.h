@@ -18,6 +18,9 @@ class noFigure;
 
 class noBaseBuilding : public noRoadNode
 {
+    /// Set right before the building is destroyed by its owner. Not serialized as it only matters during destruction.
+    bool isOrderlyDemolition_ = false;
+
 protected:
     /// Typ des Gebäudes
     BuildingType bldType_;
@@ -32,6 +35,10 @@ protected:
     void wareNotNeeded(Ware* ware);
     /// Zerstört Anbauten, falls es sich um ein großes Gebäude handelt (wo es diese auch gibt)
     void destroyBuildingExtensions();
+    bool isOrderlyDemolition() const { return isOrderlyDemolition_; }
+    /// Return the position of the flag from which inhabitants should return home when demolishing this building
+    /// or an invalid point if they should wander around
+    MapPoint getReturnFlagPos() const { return isOrderlyDemolition_ ? getFlagPos() : MapPoint::invalid(); }
 
 public:
     noBaseBuilding(NodalObjectType nop, BuildingType type, MapPoint pos, unsigned char player);
@@ -40,6 +47,8 @@ public:
     ~noBaseBuilding() override;
 
     void destroy() override;
+    /// Let the inhabitants return to a warehouse in an orderly manner. To be called right before destroying it
+    void setOrderlyDemolition() { isOrderlyDemolition_ = true; }
     void serialize(SerializedGameData& sgd) const override;
 
     /// Eine bestellte Ware konnte doch nicht kommen

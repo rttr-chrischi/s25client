@@ -77,11 +77,11 @@ void noBuildingSite::destroy()
     // Bauarbeiter/Planierer Bescheid sagen
     if(builder)
     {
-        builder->lostWork();
+        builder->lostWork(getReturnFlagPos());
         builder = nullptr;
     } else if(planer)
     {
-        planer->lostWork();
+        planer->lostWork(getReturnFlagPos());
         planer = nullptr;
     } else
         world->getPlayer(player).jobNotWanted(this);

@@ -478,6 +478,25 @@ void noFigure::startWandering(const unsigned burned_wh_id)
     }
 }
 
+void noFigure::returnHomeDirectly(const MapPoint flagPos)
+{
+    if(fs != FigureState::Wander)
+        return;
+    const auto* flag = world->getSpecObj<noFlag>(flagPos);
+    if(flag && flag->getPlayer() == player
+       && world->getPlayer(player).findWarehouse(*flag, FW::AcceptsFigure(job_), true, false))
+    {
+        wander_way = 0xFFFF;
+        flagPos_ = flagPos;
+        flag_obj_id = flag->getObjId();
+    } else
+    {
+        // Search a flag on the next step. This is an extra try compared to figures that wander around first
+        wander_way = 0;
+        ++wander_tryings;
+    }
+}
+
 namespace {
 struct Point2Flag
 {

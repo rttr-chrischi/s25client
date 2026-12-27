@@ -114,7 +114,8 @@ void nobBaseWarehouse::DestroyBuilding()
         }
     }
     // Objekt, das die flüchtenden Leute nach und nach ausspuckt, erzeugen
-    world->addFigure(pos, std::make_unique<BurnedWarehouse>(pos, player, inventory.real.peopleOnly()));
+    world->addFigure(
+      pos, std::make_unique<BurnedWarehouse>(pos, player, inventory.real.peopleOnly(), isOrderlyDemolition()));
 
     nobBaseMilitary::DestroyBuilding();
 }

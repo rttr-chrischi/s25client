@@ -19,8 +19,10 @@ constexpr unsigned GO_OUT_PHASES = 10;
 /// Time between those phases
 constexpr unsigned PHASE_LENGTH = 2;
 
-BurnedWarehouse::BurnedWarehouse(const MapPoint pos, const unsigned char player, const PeopleCounts& people)
-    : noCoordBase(NodalObjectType::BurnedWarehouse, pos), player(player), go_out_phase(0), people(people)
+BurnedWarehouse::BurnedWarehouse(const MapPoint pos, const unsigned char player, const PeopleCounts& people,
+                                 const bool isOrderlyDemolition)
+    : noCoordBase(NodalObjectType::BurnedWarehouse, pos), player(player), go_out_phase(0), people(people),
+      isOrderlyDemolition_(isOrderlyDemolition)
 {
     // First event
     getEvMgr().addEvent(this, PHASE_LENGTH, 0);
@@ -34,6 +36,7 @@ BurnedWarehouse::BurnedWarehouse(SerializedGameData& sgd, const unsigned obj_id)
         helpers::popContainer(sgd, people.armoredSoldiers);
     else
         std::fill(people.armoredSoldiers.begin(), people.armoredSoldiers.end(), 0);
+    isOrderlyDemolition_ = sgd.getGameDataVersion() >= 16 && sgd.popBool();
 }
 
 BurnedWarehouse::~BurnedWarehouse() = default;
@@ -51,6 +54,7 @@ void BurnedWarehouse::serialize(SerializedGameData& sgd) const
     sgd.pushUnsignedInt(go_out_phase);
     helpers::pushContainer(sgd, people.people);
     helpers::pushContainer(sgd, people.armoredSoldiers);
+    sgd.pushBool(isOrderlyDemolition_);
 }
 
 void BurnedWarehouse::handleEvent(const unsigned /*id*/)
@@ -77,6 +81,14 @@ void BurnedWarehouse::handleEvent(const unsigned /*id*/)
             currentPlayer.decreaseInventoryJob(i, people[i]);
 
         return;
+    }
+
+    if(isOrderlyDemolition_)
+    {
+        // Leave to the flag if possible
+        const MapPoint flagPos = world->getNeighbour(pos, Direction::SouthEast);
+        if(pathChecker.isNodeOk(flagPos))
+            possibleDirs.assign(1, Direction::SouthEast);
     }
 
     for(const auto job : helpers::enumRange<Job>())
@@ -120,6 +132,8 @@ void BurnedWarehouse::handleEvent(const unsigned /*id*/)
                 }
                 figure.startWandering(getObjId());
                 figure.startWalking(curDir);
+                if(isOrderlyDemolition_)
+                    figure.returnHomeDirectly(world->getNeighbour(pos, Direction::SouthEast));
             }
         }
     }
