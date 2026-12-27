@@ -850,11 +850,11 @@ bool dskGameInterface::msgKeyDown(const KeyEvent& ke)
     switch(ke.c)
     {
         case '+':
-            if(GAMECLIENT.isReplayModeOn() || game_->world_.isSinglePlayer())
+            if(canChangeSpeed())
                 GAMECLIENT.increaseSpeed();
             return true;
         case '-':
-            if(GAMECLIENT.isReplayModeOn() || game_->world_.isSinglePlayer())
+            if(canChangeSpeed())
                 GAMECLIENT.decreaseSpeed();
             return true;
 
@@ -1247,6 +1247,21 @@ void dskGameInterface::CI_GamePaused()
 void dskGameInterface::CI_GameResumed()
 {
     messenger.addMessage(_("SYSTEM"), COLOR_GREY, ChatDestination::System, _("Game was resumed."));
+}
+
+void dskGameInterface::CI_GameSpeedChanged(const std::chrono::milliseconds gfLength)
+{
+    // Inform the other players, the only player of a singleplayer game changed it on purpose
+    if(GAMECLIENT.isReplayModeOn() || game_->world_.isSinglePlayer())
+        return;
+    const auto percentage = 100 * REFERENCE_SPEED / gfLength;
+    messenger.addMessage(_("SYSTEM"), COLOR_GREY, ChatDestination::System,
+                         (boost::format(_("Game speed was changed to %1%%%.")) % percentage).str());
+}
+
+bool dskGameInterface::canChangeSpeed() const
+{
+    return GAMECLIENT.isReplayModeOn() || game_->world_.isSinglePlayer() || GAMECLIENT.isHost();
 }
 
 void dskGameInterface::CI_Error(const ClientError ce)

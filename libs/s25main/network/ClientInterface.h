@@ -8,6 +8,7 @@
 #include "gameTypes/ChatDestination.h"
 #include "gameTypes/PlayerState.h"
 #include "gameData/NationConsts.h"
+#include <chrono>
 #include <memory>
 
 class Game;
@@ -59,4 +60,6 @@ public:
     virtual void CI_ReplayEndReached(const std::string& /*msg*/) {}
     virtual void CI_GamePaused() {}
     virtual void CI_GameResumed() {}
+    /// The speed of the running game was changed to the given length of a game frame
+    virtual void CI_GameSpeedChanged(std::chrono::milliseconds /*gfLength*/) {}
 };

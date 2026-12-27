@@ -11,12 +11,16 @@
 #include "driver/KeyEvent.h"
 #include "driver/MouseCoords.h"
 #include "mockupDrivers/MockupVideoDriver.h"
+#include "network/GameClient.h"
 #include "uiHelper/uiHelpers.hpp"
 #include "worldFixtures/CreateEmptyWorld.h"
 #include "worldFixtures/WorldFixture.h"
 #include "gameData/GuiConsts.h"
 #include "rttr/test/random.hpp"
 #include <boost/test/unit_test.hpp>
+#include <chrono>
+
+using namespace std::chrono_literals;
 
 // LCOV_EXCL_START
 static std::ostream& operator<<(std::ostream& os, const Cursor& cursor)
@@ -310,6 +314,34 @@ BOOST_FIXTURE_TEST_CASE(Zooming, GameInterfaceFixture)
     for(int i = 0; i < numZoom; i++)
         gameDesktop->msgWheelUp({});
     BOOST_TEST(view->getCurrentTargetZoomFactor() == 1.f);
+}
+
+BOOST_AUTO_TEST_CASE(OnlyHostCanChangeSpeedInMultiplayer)
+{
+    const auto pressKey = [](dskGameInterfaceMock& desktop, const char32_t key) { desktop.msgKeyDown(KeyEvent(key)); };
+    const auto testSpeedKeys = [&](std::shared_ptr<Game> game, const bool isHost, const bool canChangeSpeed) {
+        GAMECLIENT.setIsHost(isHost);
+        GAMECLIENT.setNewSpeed(50ms);
+        dskGameInterfaceMock desktop(std::move(game));
+        pressKey(desktop, '+');
+        BOOST_TEST((GAMECLIENT.getGFLengthReq() == (canChangeSpeed ? 40ms : 50ms)));
+        pressKey(desktop, '-');
+        pressKey(desktop, '-');
+        BOOST_TEST((GAMECLIENT.getGFLengthReq() == (canChangeSpeed ? 60ms : 50ms)));
+        // Shows a message in multiplayer games
+        desktop.CI_GameSpeedChanged(40ms);
+    };
+    const uiHelper::Fixture uiFixture;
+    {
+        const WorldFixture<CreateEmptyWorld, 2> multiplayer;
+        testSpeedKeys(multiplayer.game, false, false);
+        testSpeedKeys(multiplayer.game, true, true);
+    }
+    {
+        const WorldFixture<CreateEmptyWorld, 1> singleplayer;
+        testSpeedKeys(singleplayer.game, false, true);
+    }
+    GAMECLIENT.setIsHost(false);
 }
 
 BOOST_AUTO_TEST_SUITE_END()

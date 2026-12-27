@@ -1339,6 +1339,8 @@ void GameClient::executeGameFrame()
                         LOG.write("Client: Speed changed at %1% from %2% to %3% (NWF: %4%)\n") % curGF
                           % helpers::withUnit(oldGFLen) % helpers::withUnit(framesinfo.gf_length)
                           % framesinfo.nwf_length;
+                        if(ci)
+                            ci->CI_GameSpeedChanged(framesinfo.gf_length);
                     }
                 }
 

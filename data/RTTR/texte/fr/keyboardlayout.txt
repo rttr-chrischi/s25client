@@ -20,6 +20,7 @@ S :.................... Afficher l’état des bâtiments
 
 Z :.................... Zoom sur la fenêtre actuelle
 V :.................... Accélération du jeu
++/- :.................. Augmenter/réduire la vitesse du jeu (hôte uniquement)
 
 Alt-W, Échap :......... Fermer la fenêtre active
 Alt-Q :................ Quitter le jeu

@@ -20,6 +20,7 @@ S:.................... Status der Häuser zeigen
 
 Z:.................... Zoomt das aktuelle Fenster
 V:.................... Spielgeschwindigkeit verstellen
++/-:.................. Spiel schneller/langsamer (nur für den Host)
 
 Alt-W, Esc:........... Schließt aktives Fenster
 Alt-Q:................ Spiel verlassen
