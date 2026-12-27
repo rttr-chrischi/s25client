@@ -20,6 +20,7 @@ S:.................... Show status of houses
 
 Z:.................... Zoom current window
 V:.................... Game acceleration
+F:.................... Automatic flag placement on/off (if enabled)
 
 Alt-W, Esc:........... Close active window
 Alt-Q:................ Exit from game

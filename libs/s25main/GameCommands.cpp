@@ -34,11 +34,12 @@ void DestroyFlag::execute(GameWorld& world, uint8_t playerId)
     world.DestroyFlag(pt_, playerId);
 }
 
-BuildRoad::BuildRoad(Serializer& ser)
+BuildRoad::BuildRoad(Deserializer& ser)
     : Coords(GCType::BuildRoad, ser), boat_road(ser.popBool()), route(ser.popUnsignedInt())
 {
     for(Direction& i : route)
         i = helpers::popEnum<Direction>(ser);
+    autoFlags = ser.getDataVersion() >= 3 && ser.popBool();
 }
 
 void BuildRoad::serialize(Serializer& ser) const
@@ -49,11 +50,12 @@ void BuildRoad::serialize(Serializer& ser) const
     ser.pushUnsignedInt(route.size());
     for(auto i : route)
         helpers::pushEnum<uint8_t>(ser, i);
+    ser.pushBool(autoFlags);
 }
 
 void BuildRoad::execute(GameWorld& world, uint8_t playerId)
 {
-    world.BuildRoad(playerId, boat_road, pt_, route);
+    world.BuildRoad(playerId, boat_road, pt_, route, autoFlags);
 }
 
 DestroyRoad::DestroyRoad(Serializer& ser)

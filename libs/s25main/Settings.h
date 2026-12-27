@@ -138,6 +138,7 @@ public:
         bool showProductivity;
         bool showBQ;
         bool minimapExtended;
+        bool autoFlags; /// Place flags on new roads automatically (if the addon leaves this to the player)
     } ingame;
 
     struct

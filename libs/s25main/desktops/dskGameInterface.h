@@ -140,6 +140,7 @@ protected:
 
     void stopScrolling();
     void startScrolling(const Position& mousePos);
+    void toggleAutoFlags();        // Switch automatic flag placement if this is up to the player
     void toggleFoW();              // Switch Fog of War mode if possible
     void disableFoW(bool hideFOW); // Set Fog of War mode if possible
     void showPersistentWindowsAfterSwitch();

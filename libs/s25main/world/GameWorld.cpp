@@ -9,6 +9,7 @@
 #include "GlobalGameSettings.h"
 #include "RttrForeachPt.h"
 #include "TradePathCache.h"
+#include "addons/AddonAutoFlags.h"
 #include "addons/const_addons.h"
 #include "buildings/noBuildingSite.h"
 #include "buildings/nobMilitary.h"
@@ -187,7 +188,7 @@ void GameWorld::DestroyBuilding(const MapPoint pt, const unsigned char player)
 }
 
 MapPoint GameWorld::BuildRoad(const unsigned char playerId, const bool boat_road, const MapPoint start,
-                              const std::vector<Direction>& route)
+                              const std::vector<Direction>& route, const bool autoFlags)
 {
     // No routes with less than 2 parts. Actually invalid!
     if(route.size() < 2)
@@ -263,7 +264,10 @@ MapPoint GameWorld::BuildRoad(const unsigned char playerId, const bool boat_road
     getNotifications().publish(RoadNote(RoadNote::Constructed, playerId, start, route));
 
     // Add flags on land roads for human players if addon is enabled
-    if(getGGS().isEnabled(AddonId::AUTOFLAGS) && rs->getRoadType() != RoadType::Water && getPlayer(playerId).isHuman())
+    const auto autoFlagsMode = static_cast<AutoFlagsMode>(getGGS().getSelection(AddonId::AUTOFLAGS));
+    const bool placeFlags =
+      autoFlagsMode == AutoFlagsMode::AllPlayers || (autoFlagsMode == AutoFlagsMode::PlayerChoice && autoFlags);
+    if(placeFlags && rs->getRoadType() != RoadType::Water && getPlayer(playerId).isHuman())
     {
         MapPoint roadPt = getSpecObj<noFlag>(start)->getPos();
         for(const Direction curDir : route)

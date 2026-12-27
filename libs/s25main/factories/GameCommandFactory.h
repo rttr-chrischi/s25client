@@ -27,8 +27,9 @@ public:
     bool SetFlag(MapPoint pt);
     /// Destroys a flag on a spot
     bool DestroyFlag(MapPoint pt);
-    /// Builds a road from a starting point along a given route
-    bool BuildRoad(MapPoint pt, bool boat_road, const std::vector<Direction>& route);
+    /// Builds a road from a starting point along a given route.
+    /// autoFlags requests automatic flag placement if the choice is left to the player
+    bool BuildRoad(MapPoint pt, bool boat_road, const std::vector<Direction>& route, bool autoFlags = false);
     /// Destroys a road on a spot
     bool DestroyRoad(MapPoint pt, Direction start_dir);
     bool UpgradeRoad(MapPoint pt, Direction start_dir);

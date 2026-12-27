@@ -89,12 +89,14 @@ class BuildRoad : public Coords
     const bool boat_road;
     /// Beschreibung der Straße mittels einem Array aus Richtungen
     std::vector<Direction> route;
+    /// Whether the player wants flags to be placed automatically, see AutoFlagsMode::PlayerChoice
+    bool autoFlags;
 
 protected:
-    BuildRoad(const MapPoint pt, bool boat_road, std::vector<Direction> route)
-        : Coords(GCType::BuildRoad, pt), boat_road(boat_road), route(std::move(route))
+    BuildRoad(const MapPoint pt, bool boat_road, std::vector<Direction> route, bool autoFlags)
+        : Coords(GCType::BuildRoad, pt), boat_road(boat_road), route(std::move(route)), autoFlags(autoFlags)
     {}
-    BuildRoad(Serializer& ser);
+    BuildRoad(Deserializer& ser);
 
 public:
     void serialize(Serializer& ser) const override;
