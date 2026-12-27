@@ -64,6 +64,13 @@ public:
     noBaseBuilding* getGoal() const { return goal; }
     /// Sets the new goal and notifies it
     void setGoal(noBaseBuilding* newGoal);
+    /// Return true if the ware is on the road network and will continue its way from a flag.
+    /// Only then its goal can be changed
+    bool canChangeGoal() const;
+    /// Let both wares go to the goal of the other one. There must be a path for both
+    static void swapGoals(Ware& ware1, Ware& ware2);
+    /// Change the goal of the ware. The old goal is notified that this ware won't come
+    void changeGoal(noBaseBuilding& newGoal);
     /// Berechnet den Weg neu zu ihrem Ziel
     void recalcRoute();
     /// set new next dir
@@ -167,4 +174,6 @@ private:
         RoadPathDirection dir;
     };
     RouteParams calcPathToGoal(const noBaseBuilding& newgoal) const;
+    /// Recalculate the route after the goal was changed and inform the carriers
+    void updateRouteToNewGoal();
 };

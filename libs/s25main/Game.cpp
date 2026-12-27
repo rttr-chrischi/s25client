@@ -83,6 +83,8 @@ void Game::runGF()
             // Auf Notfall testen (Wenige Bretter/Steine und keine Holzindustrie)
             player.testForEmergencyProgramm();
             player.testPacts();
+            if(ggs_.isEnabled(AddonId::WARE_GOAL_OPTIMIZATION))
+                player.optimizeWareGoals();
         }
     }
 

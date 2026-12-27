@@ -102,6 +102,57 @@ void Ware::setGoal(noBaseBuilding* newGoal)
         goal->takeWare(this);
 }
 
+bool Ware::canChangeGoal() const
+{
+    if(!goal || !location || location->getGOT() != GO_Type::Flag)
+        return false;
+    return (isWaitingAtFlag() && next_dir != RoadPathDirection::None) || isCarried();
+}
+
+void Ware::swapGoals(Ware& ware1, Ware& ware2)
+{
+    RTTR_Assert(ware1.type == ware2.type);
+    RTTR_Assert(ware1.canChangeGoal() && ware2.canChangeGoal());
+    noBaseBuilding* goal1 = ware1.goal;
+    noBaseBuilding* goal2 = ware2.goal;
+    // Add the new wares first so the goals never miss a ware and don't order a replacement
+    ware1.setGoal(goal2);
+    ware2.setGoal(goal1);
+    goal1->wareLost(ware1);
+    goal2->wareLost(ware2);
+    ware1.updateRouteToNewGoal();
+    ware2.updateRouteToNewGoal();
+}
+
+void Ware::changeGoal(noBaseBuilding& newGoal)
+{
+    RTTR_Assert(canChangeGoal());
+    RTTR_Assert(goal != &newGoal);
+    noBaseBuilding* oldGoal = goal;
+    setGoal(&newGoal);
+    oldGoal->wareLost(*this);
+    updateRouteToNewGoal();
+}
+
+void Ware::updateRouteToNewGoal()
+{
+    // The route of carried wares is calculated when they arrive at the next flag
+    if(!isWaitingAtFlag())
+        return;
+    const auto oldNextDir = next_dir;
+    // Warehouses fetch wares from their flag, other buildings need a carrier
+    if(BuildingProperties::isWareHouse(goal->getBuildingType()))
+        next_dir = world->findPathForWareOnRoads(*location, *goal);
+    else
+        next_dir = calcPathToGoal(*goal).dir;
+    RTTR_Assert(next_dir != RoadPathDirection::None);
+    if(next_dir != oldNextDir)
+    {
+        removeWareJobForDir(oldNextDir);
+        callCarrier();
+    }
+}
+
 void Ware::recalcRoute()
 {
     // Nächste Richtung nehmen

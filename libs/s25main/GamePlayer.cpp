@@ -14,6 +14,7 @@
 #include "SerializedGameData.h"
 #include "TradePathCache.h"
 #include "Ware.h"
+#include "WareGoalOptimizer.h"
 #include "WineLoader.h"
 #include "addons/const_addons.h"
 #include "buildings/noBuildingSite.h"
@@ -892,6 +893,11 @@ static bool isWareFineWithEmergencyProtocol(GoodType goodType, const noBaseBuild
 {
     return (goodType != GoodType::Boards && goodType != GoodType::Stones)
            || goal.getBuildingType() == BuildingType::Woodcutter || goal.getBuildingType() == BuildingType::Sawmill;
+}
+
+void GamePlayer::optimizeWareGoals()
+{
+    ::optimizeWareGoals(*this, ware_list);
 }
 
 Ware* GamePlayer::orderWare(const GoodType ware, noBaseBuilding& goal)
