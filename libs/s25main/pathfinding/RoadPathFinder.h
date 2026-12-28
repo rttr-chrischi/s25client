@@ -31,9 +31,11 @@ public:
     /// @param length If != nullptr will receive the final costs
     /// @param firstDir If != nullptr will receive the first direction to travel
     /// @param firstNodePos If != nullptr will receive the position of the first node
+    /// @param numShipPassages If != nullptr will receive how often a ship is used
     bool findPath(const noRoadNode& start, const noRoadNode& goal, bool wareMode,
                   unsigned max = std::numeric_limits<unsigned>::max(), const RoadSegment* forbidden = nullptr,
-                  unsigned* length = nullptr, RoadPathDirection* firstDir = nullptr, MapPoint* firstNodePos = nullptr);
+                  unsigned* length = nullptr, RoadPathDirection* firstDir = nullptr, MapPoint* firstNodePos = nullptr,
+                  unsigned* numShipPassages = nullptr);
 
     /// Checks if there is ANY path from start to goal
     ///
@@ -47,5 +49,6 @@ private:
     template<class T_AdditionalCosts, class T_SegmentConstraints>
     bool findPathImpl(const noRoadNode& start, const noRoadNode& goal, unsigned max, T_AdditionalCosts addCosts,
                       T_SegmentConstraints isSegmentAllowed, unsigned* length = nullptr,
-                      RoadPathDirection* firstDir = nullptr, MapPoint* firstNodePos = nullptr);
+                      RoadPathDirection* firstDir = nullptr, MapPoint* firstNodePos = nullptr,
+                      unsigned* numShipPassages = nullptr);
 };

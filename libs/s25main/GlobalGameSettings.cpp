@@ -113,6 +113,7 @@ void GlobalGameSettings::registerAllAddons()
         AddonStatisticsVisibility,
         AddonToolOrdering,
         AddonTrade,
+        AddonWareGoalOptimization,
         AddonAutoFlags,
         AddonWine,
         AddonLeather,

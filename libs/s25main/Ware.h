@@ -45,8 +45,14 @@ private:
     noBaseBuilding* goal;
     /// Nächster Hafenpunkt, der ggf. angesteuert werden soll
     MapPoint next_harbor;
+    /// How often the goal was changed by swapGoals and changeGoal.
+    /// Not part of savegames: After loading it restarts at zero for all players, so the game stays in sync
+    uint8_t numGoalChanges = 0;
 
 public:
+    /// Limit for changing the goal of a ware on its way, so it can't be sent back and forth forever
+    static constexpr unsigned MAX_GOAL_CHANGES = 3;
+
     Ware(GoodType type, noBaseBuilding* goal, noRoadNode* location);
     Ware(SerializedGameData& sgd, unsigned obj_id);
     Ware(const Ware&) = delete;
@@ -64,6 +70,13 @@ public:
     noBaseBuilding* getGoal() const { return goal; }
     /// Sets the new goal and notifies it
     void setGoal(noBaseBuilding* newGoal);
+    /// Return true if the ware is on the road network and will continue its way from a flag and the limit of goal
+    /// changes isn't reached. Only then its goal can be changed
+    bool canChangeGoal() const;
+    /// Let both wares go to the goal of the other one. There must be a path for both
+    static void swapGoals(Ware& ware1, Ware& ware2);
+    /// Change the goal of the ware. The old goal is notified that this ware won't come
+    void changeGoal(noBaseBuilding& newGoal);
     /// Berechnet den Weg neu zu ihrem Ziel
     void recalcRoute();
     /// set new next dir
@@ -167,4 +180,6 @@ private:
         RoadPathDirection dir;
     };
     RouteParams calcPathToGoal(const noBaseBuilding& newgoal) const;
+    /// Recalculate the route after the goal was changed and inform the carriers
+    void updateRouteToNewGoal();
 };

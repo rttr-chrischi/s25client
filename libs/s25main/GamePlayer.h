@@ -174,6 +174,8 @@ public:
     void convertTransportData(const TransportOrders& transport_data);
 
     /// Ware zur globalen Warenliste hinzufügen und entfernen
+    /// Try to shorten the ways of wares which are already on the road
+    void optimizeWareGoals();
     void registerWare(Ware& ware) { ware_list.push_back(&ware); }
     void removeWare(Ware& ware)
     {
