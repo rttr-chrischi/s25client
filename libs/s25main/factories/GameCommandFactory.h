@@ -72,6 +72,8 @@ public:
     /// Toggles the construction mode of the shipyard between boat and ship
     bool SetShipYardMode(MapPoint pt, bool buildShips);
     bool SetTempleProductionMode(MapPoint pt, ProductionMode mode);
+    /// (De)select a building as a target of the catapult at pt
+    bool SetCatapultTarget(MapPoint pt, MapPoint target, bool selected);
     /// Starts Preparation of an sea expedition in a habor
     bool StartStopExpedition(MapPoint pt, bool start);
     /// Lets a ship found a colony

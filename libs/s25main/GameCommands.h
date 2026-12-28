@@ -728,6 +728,31 @@ public:
     }
 };
 
+/// Select or deselect a target of a catapult
+class SetCatapultTarget : public Coords
+{
+    GC_FRIEND_DECL;
+    const MapPoint target;
+    const bool selected;
+
+protected:
+    SetCatapultTarget(const MapPoint pt, const MapPoint target, bool selected)
+        : Coords(GCType::SetCatapultTarget, pt), target(target), selected(selected)
+    {}
+    SetCatapultTarget(Serializer& ser)
+        : Coords(GCType::SetCatapultTarget, ser), target(helpers::popPoint<MapPoint>(ser)), selected(ser.popBool())
+    {}
+
+public:
+    void execute(GameWorld& world, uint8_t playerId) override;
+    void serialize(Serializer& ser) const override
+    {
+        Coords::serialize(ser);
+        helpers::pushPoint(ser, target);
+        ser.pushBool(selected);
+    }
+};
+
 /// Expedition starten
 class StartStopExpedition : public Coords
 {

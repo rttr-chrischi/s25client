@@ -11,6 +11,7 @@
 #include "TradePathCache.h"
 #include "addons/const_addons.h"
 #include "buildings/noBuildingSite.h"
+#include "buildings/nobCatapult.h"
 #include "buildings/nobMilitary.h"
 #include "buildings/nobUsual.h"
 #include "figures/nofAttacker.h"
@@ -158,6 +159,33 @@ void GameWorld::SetBuildingSite(const BuildingType type, const MapPoint pt, cons
 
     // Bauplätze drumrum neu berechnen
     recalcBQAroundPointBig(pt);
+}
+
+void GameWorld::removeCatapultTarget(const nobMilitary& target, const bool isDestroyed)
+{
+    for(unsigned playerIdx = 0; playerIdx < getNumPlayers(); ++playerIdx)
+    {
+        const GamePlayer& owner = getPlayer(playerIdx);
+        if(!isDestroyed && owner.isAttackable(target.getPlayer()))
+            continue;
+
+        bool wasSelected = false;
+        for(nobUsual* building : owner.getBuildingRegister().getBuildings(BuildingType::Catapult))
+        {
+            auto* catapult = dynamic_cast<nobCatapult*>(building);
+            if(catapult && catapult->removeTarget(target.getPos()))
+                wasSelected = true;
+        }
+        if(wasSelected)
+        {
+            getPostMgr().sendMsg(playerIdx,
+                                 std::make_unique<PostMsgWithBuilding>(
+                                   getEvMgr().getCurrentGF(),
+                                   isDestroyed ? _("A target of your catapults was destroyed") :
+                                                 _("A target of your catapults was captured and is no longer an enemy"),
+                                   PostCategory::Military, target));
+        }
+    }
 }
 
 void GameWorld::DestroyBuilding(const MapPoint pt, const unsigned char player)

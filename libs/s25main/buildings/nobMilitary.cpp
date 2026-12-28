@@ -145,6 +145,7 @@ void nobMilitary::DestroyBuilding()
         world->recalcTerritory(*this, TerritoryChangeReason::Destroyed);
 
     world->getNotifications().publish(BuildingNote(BuildingNote::Lost, player, pos, bldType_));
+    world->removeCatapultTarget(*this, true);
 }
 
 void nobMilitary::serialize(SerializedGameData& sgd) const
@@ -1116,6 +1117,9 @@ void nobMilitary::capture(const unsigned char new_owner)
 
     // Territorium neu berechnen
     world->recalcTerritory(*this, TerritoryChangeReason::Captured);
+
+    // The new owner might not be an enemy of the players who selected this as a catapult target
+    world->removeCatapultTarget(*this, false);
 
     // Sichtbarkeiten berechnen für alten Spieler
     world->recalcVisibilitiesAroundPoint(pos, getMilitaryRadius() + VISUALRANGE_MILITARY + 1, old_player, nullptr);

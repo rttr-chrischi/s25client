@@ -14,6 +14,7 @@
 #include "WindowManager.h"
 #include "addons/AddonMaxWaterwayLength.h"
 #include "buildings/noBuildingSite.h"
+#include "buildings/nobCatapult.h"
 #include "buildings/nobHQ.h"
 #include "buildings/nobHarborBuilding.h"
 #include "buildings/nobMilitary.h"
@@ -35,6 +36,7 @@
 #include "ingameWindows/iwBuildingProductivities.h"
 #include "ingameWindows/iwBuildingSite.h"
 #include "ingameWindows/iwBuildings.h"
+#include "ingameWindows/iwCatapult.h"
 #include "ingameWindows/iwDiplomacy.h"
 #include "ingameWindows/iwDistribution.h"
 #include "ingameWindows/iwEconomicProgress.h"
@@ -596,6 +598,10 @@ bool dskGameInterface::contextClick(const MouseCoords& mc)
             else if(bt == BuildingType::Temple)
                 WINDOWMANAGER.show(std::make_unique<iwTempleBuilding>(
                   gwv, GAMECLIENT, worldViewer.getWorldNonConst().getSpecObj<nobTemple>(cSel)));
+            else if(selObj.getGOT() == GO_Type::NobCatapult
+                    && worldViewer.getWorld().getGGS().isEnabled(AddonId::CATAPULT_TARGETS))
+                WINDOWMANAGER.show(std::make_unique<iwCatapult>(
+                  gwv, GAMECLIENT, worldViewer.getWorldNonConst().getSpecObj<nobCatapult>(cSel)));
             else
                 WINDOWMANAGER.show(std::make_unique<iwBuilding>(
                   gwv, GAMECLIENT, worldViewer.getWorldNonConst().getSpecObj<nobUsual>(cSel)));

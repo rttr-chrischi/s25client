@@ -4,14 +4,17 @@
 
 #include "iwBuilding.h"
 #include "GamePlayer.h"
+#include "GlobalGameSettings.h"
 #include "Loader.h"
 #include "WindowManager.h"
+#include "addons/const_addons.h"
 #include "buildings/nobShipYard.h"
 #include "controls/ctrlImageButton.h"
 #include "controls/ctrlPercent.h"
 #include "controls/ctrlText.h"
 #include "factories/GameCommandFactory.h"
 #include "helpers/containerUtils.h"
+#include "iwCatapult.h"
 #include "iwDemolishBuilding.h"
 #include "iwHelp.h"
 #include "iwTempleBuilding.h"
@@ -232,6 +235,9 @@ void iwBuilding::msgButtonClick(const unsigned ctrl_id)
                 if(building->getBuildingType() == BuildingType::Temple)
                     WINDOWMANAGER.replaceWindow(std::make_unique<iwTempleBuilding>(gwv, gcFactory, *it))
                       .setPos(getPos());
+                else if((*it)->getGOT() == GO_Type::NobCatapult
+                        && gwv.getWorld().getGGS().isEnabled(AddonId::CATAPULT_TARGETS))
+                    WINDOWMANAGER.replaceWindow(std::make_unique<iwCatapult>(gwv, gcFactory, *it)).setPos(getPos());
                 else
                     WINDOWMANAGER.replaceWindow(std::make_unique<iwBuilding>(gwv, gcFactory, *it)).setPos(getPos());
                 break;

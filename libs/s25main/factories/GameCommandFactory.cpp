@@ -164,6 +164,11 @@ bool GameCommandFactory::SetTempleProductionMode(MapPoint pt, ProductionMode mod
     return addGC(new gc::SetTempleProductionMode(pt, mode));
 }
 
+bool GameCommandFactory::SetCatapultTarget(MapPoint pt, MapPoint target, bool selected)
+{
+    return addGC(new gc::SetCatapultTarget(pt, target, selected));
+}
+
 bool GameCommandFactory::StartStopExpedition(const MapPoint pt, bool start)
 {
     return addGC(new gc::StartStopExpedition(pt, start));
