@@ -8,9 +8,9 @@
 #include "GamePlayer.h"
 #include "Ware.h"
 #include "buildings/nobBaseWarehouse.h"
+#include "pathfinding/RoadPathFinder.h"
 #include "world/GameWorld.h"
 #include "nodeObjs/noRoadNode.h"
-#include "gameData/BuildingProperties.h"
 #include <algorithm>
 #include <limits>
 #include <optional>
@@ -34,6 +34,12 @@ unsigned getMaxNewLength(const unsigned oldLength)
     return std::min(oldLength - MIN_SAVED_DISTANCE, oldLength * (100u - MIN_SAVED_PERCENT) / 100u);
 }
 
+struct PathInfo
+{
+    unsigned length;
+    unsigned numShipPassages;
+};
+
 class Optimizer
 {
 public:
@@ -56,15 +62,15 @@ private:
         return world_.calcDistance(ware.getLocation()->getPos(), goal.getPos());
     }
 
-    /// Get the length of the path including penalties for traffic or nothing if it is longer than the maximum
-    std::optional<unsigned> getPathLength(const noRoadNode& from, const noRoadNode& to,
-                                          const unsigned maxLength = std::numeric_limits<unsigned>::max()) const
+    /// Get the path with the length including penalties for traffic or nothing if it is longer than the maximum
+    std::optional<PathInfo> getPath(const noRoadNode& from, const noRoadNode& to,
+                                    const unsigned maxLength = std::numeric_limits<unsigned>::max()) const
     {
-        unsigned length;
-        if(world_.findPathForWareOnRoads(from, to, &length, nullptr, maxLength) == RoadPathDirection::None
-           || length > maxLength)
+        PathInfo result;
+        if(!world_.getRoadPathFinder().findPath(from, to, true, maxLength, nullptr, &result.length, nullptr, nullptr,
+                                                &result.numShipPassages))
             return std::nullopt;
-        return length;
+        return result;
     }
 
     /// A carried ware must reach the flag first and would block the carrier if there is no space for it
@@ -97,13 +103,18 @@ private:
         if(!partner)
             return false;
 
-        const auto length = getPathLength(*ware.getLocation(), goal);
-        const auto partnerLength = getPathLength(*partner->getLocation(), *partner->getGoal());
-        if(!length || !partnerLength)
+        const auto path = getPath(*ware.getLocation(), goal);
+        const auto partnerPath = getPath(*partner->getLocation(), *partner->getGoal());
+        if(!path || !partnerPath)
             return false;
-        const unsigned maxLength = getMaxNewLength(*length + *partnerLength);
-        const auto newLength = getPathLength(*ware.getLocation(), *partner->getGoal(), maxLength);
-        if(!newLength || !getPathLength(*partner->getLocation(), goal, maxLength - *newLength))
+        // Neither ware may need more ships than before even if the sum is shorter.
+        // Otherwise a ware which arrived by ship could be sent back again and again
+        const unsigned maxLength = getMaxNewLength(path->length + partnerPath->length);
+        const auto newPath = getPath(*ware.getLocation(), *partner->getGoal(), maxLength);
+        if(!newPath || newPath->numShipPassages > path->numShipPassages)
+            return false;
+        const auto newPartnerPath = getPath(*partner->getLocation(), goal, maxLength - newPath->length);
+        if(!newPartnerPath || newPartnerPath->numShipPassages > partnerPath->numShipPassages)
             return false;
 
         Ware::swapGoals(ware, *partner);
@@ -113,7 +124,8 @@ private:
     bool tryDeliverFromWarehouse(Ware& ware)
     {
         noBaseBuilding& goal = *ware.getGoal();
-        if(BuildingProperties::isWareHouse(goal.getBuildingType()))
+        // Building sites of warehouses need their materials like any other
+        if(nobBaseWarehouse::isStorehouseGOT(goal.getGOT()))
             return false;
         // Don't take construction materials out of the warehouses in an emergency
         if(player_.hasEmergency() && (ware.type == GoodType::Boards || ware.type == GoodType::Stones))
@@ -143,12 +155,15 @@ private:
         if(!supplier || !receiver || supplierDistance + receiverDistance > maxDistance)
             return false;
 
-        const auto length = getPathLength(*ware.getLocation(), goal);
-        if(!length)
+        const auto path = getPath(*ware.getLocation(), goal);
+        if(!path)
             return false;
-        const unsigned maxLength = getMaxNewLength(*length);
-        const auto supplierLength = getPathLength(*supplier, goal, maxLength);
-        if(!supplierLength || !getPathLength(*ware.getLocation(), *receiver, maxLength - *supplierLength))
+        const unsigned maxLength = getMaxNewLength(path->length);
+        const auto supplierPath = getPath(*supplier, goal, maxLength);
+        if(!supplierPath)
+            return false;
+        const auto receiverPath = getPath(*ware.getLocation(), *receiver, maxLength - supplierPath->length);
+        if(!receiverPath || supplierPath->numShipPassages + receiverPath->numShipPassages > path->numShipPassages)
             return false;
 
         // Order first so the goal does not miss a ware

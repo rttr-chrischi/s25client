@@ -107,7 +107,7 @@ template<class T_AdditionalCosts, class T_SegmentConstraints>
 bool RoadPathFinder::findPathImpl(const noRoadNode& start, const noRoadNode& goal, const unsigned max,
                                   const T_AdditionalCosts addCosts, const T_SegmentConstraints isSegmentAllowed,
                                   unsigned* const length, RoadPathDirection* const firstDir,
-                                  MapPoint* const firstNodePos)
+                                  MapPoint* const firstNodePos, unsigned* const numShipPassages)
 {
     if(&start == &goal)
     {
@@ -123,6 +123,8 @@ bool RoadPathFinder::findPathImpl(const noRoadNode& start, const noRoadNode& goa
             *firstDir = RoadPathDirection::None;
         if(firstNodePos)
             *firstNodePos = start.getPos();
+        if(numShipPassages)
+            *numShipPassages = 0;
         return true;
     }
 
@@ -181,6 +183,16 @@ bool RoadPathFinder::findPathImpl(const noRoadNode& start, const noRoadNode& goa
 
                 if(firstNodePos)
                     *firstNodePos = firstNode->getPos();
+            }
+
+            if(numShipPassages)
+            {
+                *numShipPassages = 0;
+                for(const noRoadNode* node = &best; node != &start; node = node->prev)
+                {
+                    if(node->dir_ == RoadPathDirection::Ship)
+                        ++*numShipPassages;
+                }
             }
 
             // Done, path found
@@ -294,7 +306,8 @@ bool RoadPathFinder::findPathImpl(const noRoadNode& start, const noRoadNode& goa
 
 bool RoadPathFinder::findPath(const noRoadNode& start, const noRoadNode& goal, const bool wareMode, const unsigned max,
                               const RoadSegment* const forbidden, unsigned* const length,
-                              RoadPathDirection* const firstDir, MapPoint* const firstNodePos)
+                              RoadPathDirection* const firstDir, MapPoint* const firstNodePos,
+                              unsigned* const numShipPassages)
 {
     RTTR_Assert_Msg(length || firstDir || firstNodePos, "Use PathExists instead!");
 
@@ -303,20 +316,22 @@ bool RoadPathFinder::findPath(const noRoadNode& start, const noRoadNode& goal, c
         // TODO(Replay): Change to target flag instead of its attached building
         if(forbidden)
             return findPathImpl(start, goal, max, AdditonalCosts::Carrier(),
-                                SegmentConstraints::AvoidSegment(forbidden), length, firstDir, firstNodePos);
+                                SegmentConstraints::AvoidSegment(forbidden), length, firstDir, firstNodePos,
+                                numShipPassages);
         else
             return findPathImpl(start, goal, max, AdditonalCosts::Carrier(), SegmentConstraints::None(), length,
-                                firstDir, firstNodePos);
+                                firstDir, firstNodePos, numShipPassages);
     } else
     {
         if(forbidden)
             return findPathImpl(start, goal, max, AdditonalCosts::None(),
                                 SegmentConstraints::And<SegmentConstraints::AvoidSegment,
                                                         SegmentConstraints::AvoidRoadType<RoadType::Water>>(forbidden),
-                                length, firstDir, firstNodePos);
+                                length, firstDir, firstNodePos, numShipPassages);
         else
             return findPathImpl(start, goal, max, AdditonalCosts::None(),
-                                SegmentConstraints::AvoidRoadType<RoadType::Water>(), length, firstDir, firstNodePos);
+                                SegmentConstraints::AvoidRoadType<RoadType::Water>(), length, firstDir, firstNodePos,
+                                numShipPassages);
     }
 }
 

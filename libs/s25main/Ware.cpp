@@ -104,7 +104,7 @@ void Ware::setGoal(noBaseBuilding* newGoal)
 
 bool Ware::canChangeGoal() const
 {
-    if(!goal || !location || location->getGOT() != GO_Type::Flag)
+    if(!goal || !location || location->getGOT() != GO_Type::Flag || numGoalChanges >= MAX_GOAL_CHANGES)
         return false;
     return (isWaitingAtFlag() && next_dir != RoadPathDirection::None) || isCarried();
 }
@@ -115,6 +115,8 @@ void Ware::swapGoals(Ware& ware1, Ware& ware2)
     RTTR_Assert(ware1.canChangeGoal() && ware2.canChangeGoal());
     noBaseBuilding* goal1 = ware1.goal;
     noBaseBuilding* goal2 = ware2.goal;
+    ++ware1.numGoalChanges;
+    ++ware2.numGoalChanges;
     // Add the new wares first so the goals never miss a ware and don't order a replacement
     ware1.setGoal(goal2);
     ware2.setGoal(goal1);
@@ -129,6 +131,7 @@ void Ware::changeGoal(noBaseBuilding& newGoal)
     RTTR_Assert(canChangeGoal());
     RTTR_Assert(goal != &newGoal);
     noBaseBuilding* oldGoal = goal;
+    ++numGoalChanges;
     setGoal(&newGoal);
     oldGoal->wareLost(*this);
     updateRouteToNewGoal();
@@ -140,8 +143,8 @@ void Ware::updateRouteToNewGoal()
     if(!isWaitingAtFlag())
         return;
     const auto oldNextDir = next_dir;
-    // Warehouses fetch wares from their flag, other buildings need a carrier
-    if(BuildingProperties::isWareHouse(goal->getBuildingType()))
+    // Only finished warehouses fetch wares from their flag, other buildings and building sites need a carrier
+    if(nobBaseWarehouse::isStorehouseGOT(goal->getGOT()))
         next_dir = world->findPathForWareOnRoads(*location, *goal);
     else
         next_dir = calcPathToGoal(*goal).dir;
@@ -407,7 +410,7 @@ Ware::RouteParams Ware::calcPathToGoal(const noBaseBuilding& newgoal) const
         if(possibledir == RoadPathDirection::NorthWest && newgoal.getFlagPos() == location->getPos())
         {
             // Not executed for road from flag to the warehouse as that is handled directly by the warehouse
-            RTTR_Assert(!BuildingProperties::isWareHouse(newgoal.getBuildingType()));
+            RTTR_Assert(!nobBaseWarehouse::isStorehouseGOT(newgoal.getGOT()));
             for(const auto dir : helpers::EnumRange<Direction>{})
             {
                 // Bounce of in this direction

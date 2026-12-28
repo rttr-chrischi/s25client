@@ -7,12 +7,16 @@
 #include "RttrForeachPt.h"
 #include "Ware.h"
 #include "addons/const_addons.h"
+#include "buildings/noBuildingSite.h"
 #include "buildings/nobBaseWarehouse.h"
+#include "buildings/nobHarborBuilding.h"
 #include "buildings/nobMilitary.h"
 #include "buildings/nobUsual.h"
 #include "factories/BuildingFactory.h"
 #include "figures/nofPassiveSoldier.h"
+#include "worldFixtures/CreateSeaWorld.h"
 #include "worldFixtures/TestEventManager.h"
+#include "worldFixtures/WorldFixture.h"
 #include "worldFixtures/WorldWithGCExecution.h"
 #include "worldFixtures/initGameRNG.hpp"
 #include "nodeObjs/noFlag.h"
@@ -69,6 +73,14 @@ struct RoadFixture : WorldWithGCExecution<1, 60, 30>
         BOOST_TEST_REQUIRE(bld);
         BOOST_TEST_REQUIRE(bld->isConnected());
         return *bld;
+    }
+    noBuildingSite& createBuildingSite(const BuildingType type, const int offset)
+    {
+        const MapPoint pos = getPos(hqPos, offset);
+        auto* site = new noBuildingSite(type, pos, 0);
+        world.setNO(pos, site);
+        BOOST_TEST_REQUIRE(site->isConnected());
+        return *site;
     }
     /// Put a ware at the flag which is on its way to the goal
     Ware& createWare(const GoodType type, noBaseBuilding& goal, const int offset)
@@ -194,6 +206,144 @@ BOOST_FIXTURE_TEST_CASE(OptimizedWaresAreDelivered, RoadWithCarriersFixture)
     BOOST_TEST(smelterEast.getNumWares(0) == 3u);
     BOOST_TEST(!smelterWest.areThereAnyOrderedWares());
     BOOST_TEST(!smelterEast.areThereAnyOrderedWares());
+}
+
+BOOST_FIXTURE_TEST_CASE(SwapGoalWithWarehouseSite, RoadFixture)
+{
+    // Building sites of warehouses can't fetch wares from their flag, so the ware needs to be moved away first
+    for(const auto type : {BuildingType::Storehouse, BuildingType::HarborBuilding})
+    {
+        auto& site = createBuildingSite(type, type == BuildingType::Storehouse ? -18 : -14);
+        auto& metalworks =
+          createBuilding<nobUsual>(BuildingType::Metalworks, type == BuildingType::Storehouse ? 18 : 14);
+        const int siteOffset = site.getPos().x - hqPos.x;
+        Ware& wareAtSite = createWare(GoodType::Boards, metalworks, siteOffset);
+        Ware& otherWare = createWare(GoodType::Boards, site, 10);
+        optimize();
+        BOOST_TEST_REQUIRE(wareAtSite.getGoal() == &site);
+        BOOST_TEST_REQUIRE(otherWare.getGoal() == &metalworks);
+        BOOST_TEST((wareAtSite.getNextDir() != RoadPathDirection::NorthWest));
+        BOOST_TEST((wareAtSite.getNextDir() != RoadPathDirection::None));
+    }
+}
+
+BOOST_FIXTURE_TEST_CASE(DeliverToWarehouseSiteFromCloserWarehouse, RoadFixture)
+{
+    auto& storehouse = createBuilding<nobBaseWarehouse>(BuildingType::Storehouse, 14);
+    auto& site = createBuildingSite(BuildingType::Storehouse, 18);
+    addWaresTo(hq, GoodType::Boards, 100);
+    addWaresTo(hq, GoodType::Stones, 100);
+    addWaresTo(storehouse, GoodType::Stones, 20);
+    Ware& ware = createWare(GoodType::Stones, site, -4);
+    const unsigned numStones = storehouse.getInventory()[GoodType::Stones];
+    BOOST_TEST_REQUIRE(!player.hasEmergency());
+    optimize();
+    BOOST_TEST(ware.getGoal() != &site);
+    BOOST_TEST(storehouse.getInventory()[GoodType::Stones] < numStones);
+}
+
+BOOST_FIXTURE_TEST_CASE(LimitGoalChanges, RoadFixture)
+{
+    auto& millWest = createBuilding<nobUsual>(BuildingType::Mill, -18);
+    auto& millEast = createBuilding<nobUsual>(BuildingType::Mill, 18);
+    Ware& ware1 = createWare(GoodType::Grain, millWest, -10);
+    Ware& ware2 = createWare(GoodType::Grain, millEast, 10);
+    // A new ware for each swap so only the 1st one reaches the limit
+    for(unsigned i = 0; i < Ware::MAX_GOAL_CHANGES; i++)
+    {
+        BOOST_TEST_REQUIRE(ware1.canChangeGoal());
+        Ware& other = createWare(GoodType::Grain, ware1.getGoal() == &millWest ? millEast : millWest, 0);
+        Ware::swapGoals(ware1, other);
+        BOOST_TEST(other.canChangeGoal());
+    }
+    BOOST_TEST(!ware1.canChangeGoal());
+    BOOST_TEST(ware2.canChangeGoal());
+    // Neither considered itself nor as a partner although this would be shorter
+    BOOST_TEST_REQUIRE(ware1.getGoal() == &millEast);
+    createWare(GoodType::Grain, millWest, 12);
+    optimize();
+    BOOST_TEST(ware1.getGoal() == &millEast);
+}
+
+/// 2 harbors which are only connected by ship with a long road at the first one
+struct HarborFixture : WorldFixture<CreateWaterWorld, 1, 40, 42>, GCExecutor
+{
+    GamePlayer& player;
+    nobHarborBuilding &harbor1, &harbor2;
+    nobUsual *mill1, *mill2;
+
+    GameWorld& getWorld() override { return world; }
+
+    template<class T>
+    T& create(const BuildingType type, const MapPoint pos)
+    {
+        auto* bld = dynamic_cast<T*>(BuildingFactory::createBuilding(world, type, pos, 0, Nation::Romans));
+        BOOST_TEST_REQUIRE(bld);
+        return *bld;
+    }
+
+    HarborFixture()
+        : player(world.getPlayer(0)),
+          harbor1(create<nobHarborBuilding>(BuildingType::HarborBuilding, world.getHarborPoint(HarborId(1)))),
+          harbor2(create<nobHarborBuilding>(BuildingType::HarborBuilding, world.getHarborPoint(HarborId(2))))
+    {
+        initGameRNG();
+        const MapPoint hqPos = player.getHQPos();
+        mill1 = &create<nobUsual>(BuildingType::Mill, world.makeMapPoint(hqPos + Position(6, 0)));
+        mill2 = &create<nobUsual>(BuildingType::Mill, world.makeMapPoint(harbor2.getPos() - Position(2, 0)));
+        const MapPoint hqFlagPos = world.getNeighbour(hqPos, Direction::SouthEast);
+        const int distanceToHq = hqFlagPos.x - harbor1.getFlagPos().x;
+        this->BuildRoad(harbor1.getFlagPos(), false, std::vector<Direction>(distanceToHq, Direction::East));
+        this->BuildRoad(hqFlagPos, false, std::vector<Direction>(6, Direction::East));
+        this->BuildRoad(harbor2.getFlagPos(), false, std::vector<Direction>(2, Direction::West));
+        for(const int x : {-4, -2, 2, 4})
+            this->SetFlag(world.makeMapPoint(hqFlagPos + Position(x, 0)));
+        BOOST_TEST_REQUIRE(mill1->isConnected());
+        BOOST_TEST_REQUIRE(mill2->isConnected());
+    }
+
+    Ware& createWare(noBaseBuilding& goal, const MapPoint pos)
+    {
+        auto* flag = world.getSpecObj<noFlag>(pos);
+        BOOST_TEST_REQUIRE(flag);
+        auto ware = std::make_unique<Ware>(GoodType::Grain, &goal, flag);
+        Ware& result = *ware;
+        player.increaseInventoryWare(GoodType::Grain, 1);
+        ware->waitAtFlag(*flag);
+        ware->recalcRoute();
+        BOOST_TEST_REQUIRE(ware->getGoal() == &goal);
+        flag->addWare(std::move(ware));
+        return result;
+    }
+
+    void optimize()
+    {
+        for(unsigned i = 0; i < 100; i++)
+        {
+            em.executeNextGF();
+            player.optimizeWareGoals();
+        }
+    }
+};
+
+BOOST_FIXTURE_TEST_CASE(NoAdditionalShipPassages, HarborFixture)
+{
+    // The ware arrived by ship. Swapping the goals is shorter in total but requires to ship it back
+    Ware& arrivedWare = createWare(*mill1, harbor1.getFlagPos());
+    Ware& otherWare = createWare(*mill2, world.makeMapPoint(mill1->getFlagPos() - Position(2, 0)));
+    optimize();
+    BOOST_TEST(arrivedWare.getGoal() == mill1);
+    BOOST_TEST(otherWare.getGoal() == mill2);
+}
+
+BOOST_FIXTURE_TEST_CASE(SaveShipPassages, HarborFixture)
+{
+    // Both wares would need a ship but none after swapping their goals
+    Ware& ware1 = createWare(*mill2, mill1->getFlagPos());
+    Ware& ware2 = createWare(*mill1, mill2->getFlagPos());
+    optimize();
+    BOOST_TEST(ware1.getGoal() == mill1);
+    BOOST_TEST(ware2.getGoal() == mill2);
 }
 
 BOOST_AUTO_TEST_SUITE_END()
