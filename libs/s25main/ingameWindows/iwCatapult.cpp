@@ -42,7 +42,7 @@ constexpr unsigned COL_INDEX = 5;
 constexpr Extent windowSize(420, 350);
 } // namespace
 
-/// Draws a frame around the target which is highlighted in the table
+/// Draws the marker for selected points at the target which is highlighted in the table
 class iwCatapult::TargetMarker : public IDrawNodeCallback
 {
 public:
@@ -53,20 +53,7 @@ public:
     {
         if(pt != target)
             return;
-        const auto* bld = gwv_.getWorld().getSpecObj<noBaseBuilding>(pt);
-        if(!bld)
-            return;
-        constexpr unsigned color = 0xFFFFFF00;
-        constexpr int margin = 4, thickness = 3;
-        const ITexture& image = bld->getBuildingImage();
-        const DrawPoint topLeft = displayPt - image.getOrigin() - DrawPoint::all(margin);
-        const Extent size = image.getSize() + Extent::all(2 * margin);
-        const DrawPoint bottomRight = topLeft + DrawPoint(size) - DrawPoint::all(thickness);
-        const Extent horizontal(size.x, thickness), vertical(thickness, size.y);
-        drawRectangle(Rect(topLeft, horizontal), color);
-        drawRectangle(Rect(topLeft, vertical), color);
-        drawRectangle(Rect(DrawPoint(topLeft.x, bottomRight.y), horizontal), color);
-        drawRectangle(Rect(DrawPoint(bottomRight.x, topLeft.y), vertical), color);
+        LOADER.getMapTexture(20)->drawFull(displayPt);
     }
 
     std::optional<MapPoint> target;
